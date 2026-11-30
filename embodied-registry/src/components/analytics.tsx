@@ -12,6 +12,7 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    "ga-disable-G-VX8E3S5LCB"?: boolean;
   }
 }
 
@@ -55,7 +56,7 @@ function routeEvent(pathname: string) {
 }
 
 function sendEvent(name: string, parameters: Record<string, string> = {}) {
-  window.gtag?.("event", name, parameters);
+  if (consentSnapshot() === "accepted") window.gtag?.("event", name, parameters);
 }
 
 export function Analytics() {
@@ -63,8 +64,22 @@ export function Analytics() {
   const consent = useSyncExternalStore(subscribeToConsent, consentSnapshot, () => null);
 
   useEffect(() => {
-    if (consent !== "accepted" || !window.gtag) return;
-    window.gtag("config", measurementId, {
+    window[`ga-disable-${measurementId}`] = consent !== "accepted";
+    if (consent !== "accepted") return;
+    if (!window.gtag) {
+      const queue = window.dataLayer ??= [];
+      window.gtag = function () {
+        // The Google tag queue expects the arguments object used by gtag.js.
+        // eslint-disable-next-line prefer-rest-params
+        queue.push(arguments);
+      };
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId, {
+        send_page_view: false,
+        allow_google_signals: false,
+      });
+    }
+    sendEvent("page_view", {
       page_path: pathname,
       page_title: document.title,
     });
@@ -108,16 +123,7 @@ export function Analytics() {
   };
 
   return <>
-    {consent === "accepted" && <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`} strategy="afterInteractive" />
-      <Script id="knownrobot-google-analytics" strategy="afterInteractive">{`
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        window.gtag = gtag;
-        gtag('js', new Date());
-        gtag('config', '${measurementId}', { send_page_view: false, allow_google_signals: false });
-      `}</Script>
-    </>}
+    {consent === "accepted" && <Script src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`} strategy="afterInteractive" />}
     {consent === null && <aside className="analytics-consent" aria-label="Analytics preference">
       <div><strong>Help improve KnownRobot.</strong><p>Optional Google Analytics measures which public evidence and workflows are useful. We do not send account form contents, policy files, email addresses, or private drafts.</p><a href="/privacy">Privacy details</a></div>
       <div><button type="button" onClick={() => choose("accepted")}>Allow analytics</button><button type="button" className="secondary" onClick={() => choose("declined")}>No thanks</button></div>
