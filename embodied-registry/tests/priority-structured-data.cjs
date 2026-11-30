@@ -31,6 +31,7 @@ function plain(html) {
 async function check(path, type) {
   const url = new URL(path, canonicalOrigin).href;
   const response = await fetch(new URL(path, origin), {
+    headers: { "User-Agent": "Googlebot" },
     redirect: "manual",
     signal: AbortSignal.timeout(30000),
   });
