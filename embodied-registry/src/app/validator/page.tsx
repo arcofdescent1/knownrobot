@@ -13,10 +13,21 @@ export default function ValidatorPage() {
   return <>
     <SiteHeader />
     <main className="validator-page">
-      <StructuredData value={{ "@context": "https://schema.org", "@type": "WebApplication", name: "Known Robot robot-policy validator", url: "https://knownrobot.com/validator", applicationCategory: "DeveloperApplication", operatingSystem: "Any", browserRequirements: "JavaScript-enabled browser", softwareVersion: "1.6.0", description: "Interactive metadata-only validation for public GitHub and Hugging Face robotics artifacts, with an open-source CLI for deeper local and CI checks.", featureList: ["Immutable source revision resolution", "Approved metadata inspection", "Readable reproducibility-gap report", "GitHub and Hugging Face support"], offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, license: "https://www.apache.org/licenses/LICENSE-2.0", codeRepository: "https://github.com/arcofdescent1/knownrobot" }}/>
+      <StructuredData value={{
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        name: "Known Robot Web Validator",
+        url: "https://knownrobot.com/validator",
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "Any",
+        browserRequirements: "JavaScript-enabled browser",
+        description: "Inspect pinned public GitHub and Hugging Face robot-policy metadata and identify reproducibility gaps.",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      }}/>
       <section className="validator-hero">
         <div>
-          <p className="kicker">WEB VALIDATOR · NO ACCOUNT REQUIRED</p>
+          <p className="kicker">KNOWN ROBOT WEB VALIDATOR · FREE, NO ACCOUNT REQUIRED</p>
           <h1>Paste a robot repository. Find the reproducibility gaps.</h1>
           <p className="editorial-deck">Inspect a public GitHub or Hugging Face repository before attempting reproduction. KnownRobot pins the source revision, reads approved metadata only, and turns missing declarations into clear next steps. Configuration review never proves physical transfer or safe operation.</p>
         </div>

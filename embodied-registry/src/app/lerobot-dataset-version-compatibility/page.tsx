@@ -6,6 +6,7 @@ import { pageMetadata, siteOrigin } from "@/lib/seo";
 
 const path = "/lerobot-dataset-version-compatibility";
 const title = "LeRobot Dataset Version Compatibility: v2.1 vs v3.0 — Known Robot";
+const headline = "LeRobot dataset v2.1 or v3.0: what will load?";
 const description = "Check meta/info.json and your installed LeRobot version to decide whether to upgrade the loader, use a v2.1 revision, or convert to v3.0.";
 const url = `${siteOrigin}${path}`;
 
@@ -28,16 +29,17 @@ const faqs = [
 
 export default function LeRobotDatasetVersionCompatibilityPage() {
   return <main><SiteHeader/><StructuredData value={[
-    { "@context": "https://schema.org", "@type": "TechArticle", headline: "LeRobot dataset version compatibility: v2.1 vs v3.0", description, datePublished: "2026-10-07", dateModified: "2026-11-30", mainEntityOfPage: url, url, author: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, publisher: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, about: ["LeRobotDataset v2.1", "LeRobotDataset v3.0", "robot dataset compatibility", "robot policy reproducibility"] },
+    { "@context": "https://schema.org", "@type": "TechArticle", headline, description, datePublished: "2026-10-07", dateModified: "2026-11-30", mainEntityOfPage: url, url, author: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, publisher: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, keywords: ["LeRobotDataset v2.1", "LeRobotDataset v3.0", "robot dataset compatibility", "robot policy reproducibility"] },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Known Robot", item: siteOrigin },
-      { "@type": "ListItem", position: 2, name: "LeRobot dataset version compatibility", item: url },
+      { "@type": "ListItem", position: 2, name: headline, item: url },
     ] },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ]}/><article className="editorial-page">
     <header className="editorial-hero">
       <p className="kicker">LEROBOT DATASETS · VERSION DIAGNOSTIC</p>
-      <h1>LeRobot dataset v2.1 or v3.0: what will load?</h1>
+      <h1>{headline}</h1>
+      <div className="article-meta"><span>Known Robot</span><span>Published <time dateTime="2026-10-07">October 7, 2026</time></span><span>Updated <time dateTime="2026-11-30">November 30, 2026</time></span></div>
       <p className="editorial-deck">Check <code>codebase_version</code> in <code>meta/info.json</code> and run <code>python -m pip show lerobot</code> in the environment that failed. Those two values tell you which compatibility path to check.</p>
       <ul>
         <li><strong>v3.0 dataset with a v2.1-era loader:</strong> try a v3-capable LeRobot version in a separate environment. If the loader must stay pinned, find a documented v2.1 dataset revision.</li>

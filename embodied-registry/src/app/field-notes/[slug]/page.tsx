@@ -20,13 +20,13 @@ export default async function FieldNotePage({ params }: { params: Promise<{ slug
   if (!note) notFound();
   const url = `https://knownrobot.com/field-notes/${note.slug}`;
   return <main><SiteHeader/><StructuredData value={[
-    { "@context": "https://schema.org", "@type": "Article", headline: note.title, description: note.summary, datePublished: note.datePublished, dateModified: note.datePublished, mainEntityOfPage: url, url, image: "https://knownrobot.com/opengraph-image", author: { "@type": "Organization", name: note.byline ?? "Known Robot", url: "https://knownrobot.com" }, publisher: { "@type": "Organization", name: "Known Robot", url: "https://knownrobot.com" } },
+    { "@context": "https://schema.org", "@type": "Article", headline: note.title, description: note.summary, datePublished: note.datePublished, mainEntityOfPage: url, url, author: { "@type": "Organization", name: note.byline ?? "Known Robot", url: "https://knownrobot.com" }, publisher: { "@type": "Organization", name: "Known Robot", url: "https://knownrobot.com" } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Known Robot", item: "https://knownrobot.com" },
       { "@type": "ListItem", position: 2, name: "Field notes", item: "https://knownrobot.com/field-notes" },
       { "@type": "ListItem", position: 3, name: note.title, item: url },
     ] },
-  ]}/><article className="article-page"><header><Link className="back-link" href="/field-notes">← All field notes</Link><p className="kicker">FIELD NOTE {note.number} · {note.label ?? "BASELINE DESK RESEARCH"}</p><h1>{note.title}</h1><p className="editorial-deck">{note.summary}</p><div className="article-meta">{note.byline && <span>{note.byline}</span>}<span>{note.published}</span><span>{note.readTime} read</span><span>Version 1.0</span></div></header>
+  ]}/><article className="article-page"><header><Link className="back-link" href="/field-notes">← All field notes</Link><p className="kicker">FIELD NOTE {note.number} · {note.label ?? "BASELINE DESK RESEARCH"}</p><h1>{note.title}</h1><p className="editorial-deck">{note.summary}</p><div className="article-meta"><span>{note.byline ?? "Known Robot"}</span><time dateTime={note.datePublished}>{note.published}</time><span>{note.readTime} read</span><span>Version 1.0</span></div></header>
     <div className="article-layout"><div className="article-body">{note.sections.map((section) => (
       <section key={section.heading}>
         <h2>{section.heading}</h2>
