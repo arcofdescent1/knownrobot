@@ -9,6 +9,7 @@ export type FieldNote = {
   label?: string;
   byline?: string;
   cta?: { prompt: string; label: string; href: string };
+  related?: { label: string; href: string }[];
   sections: { heading: string; paragraphs: string[]; bullets?: string[]; command?: string }[];
   sources: { label: string; href: string }[];
 };
@@ -32,6 +33,11 @@ export const fieldNotes: FieldNote[] = [
     number: "08",
     title: "Your wrist camera is named Wrist. Is it looking from the wrist?",
     summary: "A preflight check for camera keys, physical viewpoints, and image preprocessing on an SO-101.",
+    cta: {
+      prompt: "Once both camera feeds are accounted for, check what the policy’s outputs mean.",
+      label: "Map the six action values →",
+      href: "/field-notes/so-101-act-six-action-values",
+    },
     sections: [
       {
         heading: "Check the name and the picture",
@@ -57,6 +63,11 @@ export const fieldNotes: FieldNote[] = [
     number: "09",
     title: "Six action values walk into a robot",
     summary: "How to turn a matching action shape into a reviewable mapping for an SO-101.",
+    cta: {
+      prompt: "If you can’t trace one of the six values to a local control channel, record where the check stopped.",
+      label: "Use the blocked-rollout template →",
+      href: "/field-notes/so-101-act-blocked-before-first-trial",
+    },
     sections: [
       {
         heading: "Write the labels in the margins",
@@ -82,6 +93,11 @@ export const fieldNotes: FieldNote[] = [
     number: "10",
     title: "The rollout that never rolled",
     summary: "A short template for reporting a preflight blocker without turning it into a trial outcome.",
+    cta: {
+      prompt: "Have a real preflight blocker with a pinned checkpoint and a shareable log or configuration?",
+      label: "Share the evidence →",
+      href: "/participate",
+    },
     sections: [
       {
         heading: "Document where you stopped",
@@ -111,6 +127,12 @@ export const fieldNotes: FieldNote[] = [
     datePublished: "2026-11-23",
     readTime: "4 min",
     label: "METADATA-ONLY ASSESSMENT",
+    related: [
+      { label: "Check camera names and physical viewpoints", href: "/field-notes/so-101-act-camera-names-and-viewpoints" },
+      { label: "Map the six action values", href: "/field-notes/so-101-act-six-action-values" },
+      { label: "Document a rollout blocked before trial one", href: "/field-notes/so-101-act-blocked-before-first-trial" },
+      { label: "Run a metadata check on your own policy", href: "/validator#web-validator-title" },
+    ],
     cta: {
       prompt: "Have evidence from this exact checkpoint? Share your camera keys, how you confirmed the action mapping, and the first check or trial that diverged.",
       label: "Share evidence →",
@@ -346,6 +368,11 @@ export const fieldNotes: FieldNote[] = [
     published: "September 8, 2026",
     datePublished: "2026-09-08",
     readTime: "4 min",
+    cta: {
+      prompt: "See which gaps the current validator can identify in a public policy repository.",
+      label: "Try the web validator →",
+      href: "/validator#web-validator-title",
+    },
     sections: [
       { heading: "Automation should expose uncertainty", paragraphs: ["Version 1.0 can inventory configuration files, dependency declarations, repository identity, common framework and architecture markers, robot names, dataset references, shapes, sensors, and control frequency. It writes what it finds into a portable manifest.", "It deliberately uses null values and explicit findings when evidence is missing. Guessing a gripper, framework version, calibration, or success rate would make a clean-looking record less trustworthy than an incomplete one."] },
       { heading: "The hardest evidence is experiential", paragraphs: ["A repository scan cannot prove that a policy ran, that an adapter preserves action semantics, or that a reported result followed a particular reset and success protocol. Compatibility and evaluations therefore require evidence supplied by a practitioner; the tool never converts textual similarity into a verified claim."] },

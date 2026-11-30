@@ -34,7 +34,12 @@ export default async function FieldNotePage({ params }: { params: Promise<{ slug
         {section.bullets && <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>}
         {section.command && <pre className="whitespace-pre-wrap wrap-anywhere"><code>{section.command}</code></pre>}
       </section>
-    ))}</div><aside className="source-rail"><p className="eyebrow">PRIMARY SOURCES</p>{note.sources.map((source) => <a href={source.href} key={source.href} target="_blank" rel="noreferrer">{source.label}<span>↗</span></a>)}<div className="inference-key"><strong>Interpretation policy</strong><p>Sources establish observations. Recommendations and the proposed record are Known Robot’s current inferences.</p></div></aside></div>
+    ))}
+    {note.related && <section aria-labelledby="related-checks">
+      <h2 id="related-checks">Continue the compatibility check</h2>
+      <ul>{note.related.map(({ label, href }) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+    </section>}
+    </div><aside className="source-rail"><p className="eyebrow">PRIMARY SOURCES</p>{note.sources.map((source) => <a href={source.href} key={source.href} target="_blank" rel="noreferrer">{source.label}<span>↗</span></a>)}<div className="inference-key"><strong>Interpretation policy</strong><p>Sources establish observations. Recommendations and the proposed record are Known Robot’s current inferences.</p></div></aside></div>
     <section className="article-cta"><p>{note.cta?.prompt ?? "Did we miss the condition that determined your result?"}</p><Link href={note.cta?.href ?? "/participate"}>{note.cta?.label ?? "Add direct evidence →"}</Link></section>
   </article></main>;
 }

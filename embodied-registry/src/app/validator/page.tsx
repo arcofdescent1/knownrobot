@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
 import { WebValidator } from "@/components/web-validator";
 
-export const metadata: Metadata = pageMetadata("/validator", "Validate a GitHub or Hugging Face Robot Policy — Known Robot", "Paste a public GitHub or Hugging Face URL to inspect pinned robot-policy metadata, identify reproducibility gaps, and continue with deeper CLI validation.");
+export const metadata: Metadata = pageMetadata("/validator", "LeRobot Policy Validator for GitHub and Hugging Face — Known Robot", "Inspect a pinned LeRobot policy repository, see which reproducibility metadata is missing, and try the validator with an ACT PushT checkpoint.");
 
 const install = "pipx install .  # from the Known Robot 1.6.0 checkout";
 
@@ -27,6 +27,16 @@ export default function ValidatorPage() {
       </section>
 
       <WebValidator />
+
+      <section className="quickstart" aria-labelledby="validator-example">
+        <div><h2 id="validator-example">Read the example result</h2></div>
+        <ol className="command-steps">
+          <li><span>1</span><div><strong>Found</strong><p>The ACT PushT example resolves a full commit and detects the policy configuration and a dataset reference. A reference is a starting point for finding the exact dataset revision.</p></div></li>
+          <li><span>2</span><div><strong>Missing</strong><p>The inspected files did not include a dependency declaration. Look for a versioned environment or a reproducible install record before trying to run the policy.</p></div></li>
+          <li><span>3</span><div><strong>Review</strong><p>Evaluation language calls for source review. The score counts metadata checks marked found. It does not measure task success or hardware compatibility.</p></div></li>
+        </ol>
+        <p><Link href="/assessments/aadarshram-act-pusht-6d403b1">Read the pinned assessment →</Link> · <Link href="/collections/pusht-policy-and-dataset">Compare the PushT policy and dataset records →</Link> · <Link href="/field-notes/what-the-validator-cannot-infer">See what the validator cannot infer →</Link></p>
+      </section>
 
       <section className="quickstart" aria-labelledby="quickstart-title">
         <div><p className="section-number">CLI / DEEPER VALIDATION</p><h2 id="quickstart-title">Need local files, CI, or a portable manifest?</h2></div>

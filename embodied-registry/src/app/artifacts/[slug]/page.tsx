@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { ArtifactWorkspace, type ArtifactTab } from "@/components/artifact-workspace";
 import { readArtifact } from "@/lib/artifact-reader";
@@ -55,5 +56,11 @@ export default async function ArtifactPage({ params, searchParams }: PageProps<"
       canManage ||= canCorrect;
     }
   }
-  return <><SiteHeader /><main className="artifact-workspace"><ArtifactWorkspace artifact={result.artifact} tab={tab} userId={user?.id} following={following} canManage={canManage} canCorrect={canCorrect} teams={teams} collections={collections} publishedEvaluations={publishedEvaluations} claims={result.claims} revisions={result.revisions} contributions={result.contributions} attempts={result.attempts} relations={result.relations} placements={result.placements} threads={threads} /></main></>;
+  return <><SiteHeader /><main className="artifact-workspace">
+    <ArtifactWorkspace artifact={result.artifact} tab={tab} userId={user?.id} following={following} canManage={canManage} canCorrect={canCorrect} teams={teams} collections={collections} publishedEvaluations={publishedEvaluations} claims={result.claims} revisions={result.revisions} contributions={result.contributions} attempts={result.attempts} relations={result.relations} placements={result.placements} threads={threads} />
+    {slug === "huggingface-lerobot-pusht-image" && tab === "overview" && <section aria-labelledby="pusht-dataset-next">
+      <h2 id="pusht-dataset-next">Use this dataset in a compatibility check</h2>
+      <p><Link href="/lerobot-dataset-version-compatibility">Check which LeRobot loader reads this revision</Link> or <Link href="/collections/pusht-policy-and-dataset">compare its metadata with the ACT PushT checkpoint</Link>.</p>
+    </section>}
+  </main></>;
 }
