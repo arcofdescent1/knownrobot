@@ -28,6 +28,93 @@ const actCompanion = {
 
 export const fieldNotes: FieldNote[] = [
   {
+    slug: "pusht-act-policy-dataset-feature-map",
+    number: "11",
+    title: "LeRobot PushT dataset feature map for an ACT checkpoint",
+    summary: "Compare the exact ACT checkpoint and two pinned PushT dataset revisions, including image layout, storage type, and what the training metadata leaves unresolved.",
+    published: "November 30, 2026",
+    datePublished: "2026-11-30",
+    readTime: "3 min",
+    byline: "Known Robot Editorial",
+    label: "PINNED METADATA COMPARISON",
+    sections: [
+      {
+        heading: "Start with the dataset the checkpoint names",
+        paragraphs: [
+          "The pinned aadarshram/act_pusht assessment names lerobot/pusht and leaves its training revision unset. We inspected the pinned lerobot/pusht and lerobot/pusht_image metadata as two candidate inputs. Both declare LeRobotDataset v3.0 and 10 FPS.",
+        ],
+      },
+      {
+        heading: "Compare the feature keys and axis order",
+        paragraphs: [
+          "The checkpoint expects observation.image, observation.state, and action. Both dataset metadata files declare those keys. They also agree on the state and action shapes of [2], with channels labeled motor_0 and motor_1.",
+        ],
+        bullets: [
+          "observation.image — both datasets declare [96, 96, 3], ordered height, width, channel. The checkpoint expects [3, 96, 96]. Inspect the tensor after your loader and preprocessing, since the metadata describes the stored sample.",
+          "Storage — lerobot/pusht declares an AV1 video feature and lerobot/pusht_image declares an image feature. Compare decoded samples and verify any conversion, channel order, value range, and normalization at the model boundary.",
+          "State and action — matching lengths and channel labels leave units, scaling, and action semantics to verify. The checkpoint declares mean/std normalization for visual, state, and action features. Record which statistics the actual processors use.",
+        ],
+      },
+      {
+        heading: "Record what you can reproduce",
+        paragraphs: [
+          "Save separate revisions for the checkpoint, the dataset you actually load, and the code that converts its features. The dataset's 10 FPS describes its metadata. Establish the evaluation control rate from the runtime or protocol.",
+          "This comparison used metadata only. It leaves dataset equivalence, the original training revision, and measured rollout performance unresolved.",
+        ],
+      },
+    ],
+    cta: { prompt: "Want to check a different checkpoint against its declared inputs?", label: "Try the web validator →", href: "/validator#web-validator-title" },
+    sources: [
+      { label: "ACT PushT assessment and manifest", href: "/assessments/aadarshram-act-pusht-6d403b1" },
+      { label: "Pinned ACT policy configuration", href: "https://huggingface.co/aadarshram/act_pusht/blob/6d403b142934aaef61fc07f5eec1515c4325751f/config.json" },
+      { label: "Pinned lerobot/pusht dataset metadata", href: "https://huggingface.co/datasets/lerobot/pusht/blob/7628202a2180972f291ba1bc6723834921e72c19/meta/info.json" },
+      { label: "Pinned lerobot/pusht_image dataset metadata", href: "https://huggingface.co/datasets/lerobot/pusht_image/blob/1b84c4882e2ab57ccfa3135e4becec6448a32f22/meta/info.json" },
+      { label: "PushT policy and dataset collection", href: "/collections/pusht-policy-and-dataset" },
+    ],
+  },
+  {
+    slug: "diffusion-pusht-missing-policy-preprocessor",
+    number: "12",
+    title: "Missing policy_preprocessor.json when evaluating Diffusion PushT",
+    summary: "A reported LeRobot evaluation blocker and the exact Hub revisions before and after the processor migration.",
+    published: "November 30, 2026",
+    datePublished: "2026-11-30",
+    readTime: "3 min",
+    byline: "Known Robot Editorial",
+    label: "UPSTREAM BLOCKER · FILE INVENTORY VERIFIED",
+    sections: [
+      {
+        heading: "The reported evaluation stopped at processor loading",
+        paragraphs: [
+          "In LeRobot issue #4047, ravediamond reported a FileNotFoundError for policy_preprocessor.json when evaluating lerobot/diffusion_pusht on LeRobot 0.6.1. The issue report used a repository name and did not specify the exact model commit. Known Robot checked the Hub file inventories below. We did not reproduce the evaluation or measure task success.",
+        ],
+      },
+      {
+        heading: "Two revisions give different answers",
+        bullets: [
+          "84a7c23178445c6bbf7e1a884ff497017910f653 — the pre-migration file inventory lacks policy_preprocessor.json and policy_postprocessor.json.",
+          "046fc281b07dcb97b191aaf3d48b457347f3dabe — the migration commit contains both processor JSON files and separate normalizer and unnormalizer state files.",
+        ],
+        paragraphs: [
+          "If a project pins the older revision, the upstream update leaves that pin unchanged. If a project chooses the migrated revision, record that change and check the processor references before starting a counted evaluation.",
+        ],
+      },
+      {
+        heading: "Turn the failure into a useful record",
+        paragraphs: [
+          "Capture the repository and full commit, installed LeRobot version, first missing file or diagnostic, and whether any trials started. If the loader stopped before the first trial, record zero trials started and leave success unmeasured. A later execution should preserve the migrated revision and its processor artifacts alongside the results.",
+        ],
+      },
+    ],
+    cta: { prompt: "Recording a new preflight blocker?", label: "Use the blocked-rollout template →", href: "/field-notes/so-101-act-blocked-before-first-trial" },
+    sources: [
+      { label: "Original LeRobot report and maintainer discussion", href: "https://github.com/huggingface/lerobot/issues/4047" },
+      { label: "Pre-migration Diffusion PushT file inventory", href: "https://huggingface.co/lerobot/diffusion_pusht/tree/84a7c23178445c6bbf7e1a884ff497017910f653" },
+      { label: "Migrated Diffusion PushT file inventory", href: "https://huggingface.co/lerobot/diffusion_pusht/tree/046fc281b07dcb97b191aaf3d48b457347f3dabe" },
+      { label: "Upstream Hub migration change", href: "https://huggingface.co/lerobot/diffusion_pusht/discussions/4" },
+    ],
+  },
+  {
     ...actCompanion,
     slug: "so-101-act-camera-names-and-viewpoints",
     number: "08",
@@ -93,6 +180,9 @@ export const fieldNotes: FieldNote[] = [
     number: "10",
     title: "The rollout that never rolled",
     summary: "A short template for reporting a preflight blocker without turning it into a trial outcome.",
+    related: [
+      { label: "See the documented Diffusion PushT processor-loading blocker", href: "/field-notes/diffusion-pusht-missing-policy-preprocessor" },
+    ],
     cta: {
       prompt: "Have a real preflight blocker with a pinned checkpoint and a shareable log or configuration?",
       label: "Share the evidence →",
