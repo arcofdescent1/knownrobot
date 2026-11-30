@@ -61,9 +61,11 @@ async function main() {
     titles.add(title);
     descriptions.add(description);
     assert.ok(sitemap.has(canonical), `sitemap entry for ${path}`);
-    const mainContent = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
-    assert.match(mainContent, /<h1\b/, `rendered heading for ${path}`);
-    assert.match(mainContent.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ""), content, `server-rendered content at ${path}`);
+    const renderedHtml = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    const mainContent = Array.from(renderedHtml.matchAll(/<main\b[^>]*>([\s\S]*?)<\/main>/gi), ([, main]) => main)
+      .find(main => /<h1\b/i.test(main));
+    assert.ok(mainContent, `rendered main heading for ${path}`);
+    assert.match(mainContent, content, `server-rendered content at ${path}`);
     assert.ok(tags(pages.get(from), "a").some(tag => tag.href?.split("#")[0] === path), `${from} links to ${path}`);
     console.log(`PASS ${path} (linked from ${from})`);
   }
