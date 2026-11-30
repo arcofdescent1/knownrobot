@@ -67,8 +67,12 @@ async function main() {
   await withSite({}, async origin => {
     await metadataCheck(origin, '/', false);
     for (const route of ['/thesis', '/validator', '/lerobot-dataset-version-compatibility', '/sprints', '/field-notes', '/participate', '/adapters', '/corrections', '/field-notes/five-reasons-policies-fail-to-transfer', '/field-notes/missing-from-policy-repositories', '/field-notes/minimum-reproducibility-record', '/field-notes/what-the-validator-cannot-infer']) await metadataCheck(origin, route);
-    const missingNote = await fetch(origin + '/field-notes/nonexistent', { headers: { 'User-Agent': 'Bingbot' } });
-    assert.equal(missingNote.status, 404); assert.ok((await missingNote.text()).includes('noindex'));
+    for (const userAgent of ['Googlebot', 'Bingbot', 'Mozilla/5.0']) {
+      const missingNote = await fetch(origin + '/field-notes/nonexistent', { headers: { 'User-Agent': userAgent }, redirect: 'manual' });
+      assert.equal(missingNote.status, 404, userAgent);
+      assert.match(missingNote.headers.get('x-robots-tag') ?? '', /noindex/, userAgent);
+      assert.match(await missingNote.text(), /Field note not found/, userAgent);
+    }
     const sitemap = await (await fetch(origin + '/sitemap.xml')).text();
     assert.equal((sitemap.match(/<lastmod>/g) || []).length, 3, 'Only dated assessment records carry lastmod'); assert.ok(!sitemap.includes('<loc>https://knownrobot.com/</loc>'));
     assert.ok(sitemap.includes('https://knownrobot.com/thesis')); assert.ok(sitemap.includes('https://knownrobot.com/lerobot-dataset-version-compatibility')); assert.ok(!sitemap.includes('example-so101'));
