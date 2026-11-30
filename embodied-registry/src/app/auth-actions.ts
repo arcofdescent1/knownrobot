@@ -27,6 +27,11 @@ export async function signUp(_: AuthActionState, form: FormData): Promise<AuthAc
   if (!client) return fail("Account service is unavailable.");
   const callback = `${await origin()}/auth/callback?next=${encodeURIComponent(safeNext(form.get("next")))}`;
   const { data, error } = await client.auth.signUp({ email: parsed.data.email, password: parsed.data.password, options: { emailRedirectTo: callback } });
+  // With email confirmation enabled, Supabase can return an obfuscated user with no identities.
+  if (error?.code === "user_already_exists" || error?.code === "email_exists" ||
+    (!error && data.user?.identities?.length === 0)) {
+    return fail("This email is already registered. Log in below, or reset your password from the login page.");
+  }
   if (error) return fail(error.status === 429 ? "Too many attempts. Wait and try again." : "Registration could not be completed. Check the fields or use account recovery if you may already be registered.");
   const service=getServiceSupabaseClient();
   if(data.user&&service)await recordAcquisitionAccountEvent(service,"signup",data.user.id);
