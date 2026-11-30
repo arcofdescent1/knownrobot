@@ -10,6 +10,11 @@ import { getServiceSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 const validTabs = new Set<ArtifactTab>(["overview", "evidence", "discussions", "reproductions", "history", "distribution"]);
+const basePolicyEvidenceSlugs = new Set([
+  "huggingface-lerobot-smolvla-base",
+  "huggingface-lerobot-pi0-base",
+  "huggingface-lerobot-pi05-base",
+]);
 const relation = <T,>(value: T | T[] | null): T | null => Array.isArray(value) ? value[0] || null : value;
 
 export async function generateMetadata({ params }: PageProps<"/artifacts/[slug]">) {
@@ -61,6 +66,10 @@ export default async function ArtifactPage({ params, searchParams }: PageProps<"
     {slug === "huggingface-lerobot-pusht-image" && tab === "overview" && <section aria-labelledby="pusht-dataset-next">
       <h2 id="pusht-dataset-next">Use this dataset in a compatibility check</h2>
       <p><Link href="/lerobot-dataset-version-compatibility">Check which LeRobot loader reads this revision</Link> or <Link href="/collections/pusht-policy-and-dataset">compare its metadata with the ACT PushT checkpoint</Link>.</p>
+    </section>}
+    {basePolicyEvidenceSlugs.has(slug) && tab === "overview" && <section aria-labelledby="base-policy-evidence">
+      <h2 id="base-policy-evidence">What evidence does this base policy need?</h2>
+      <p><Link href="/collections/base-policies-needing-evidence">Compare base policies that still need task evidence</Link> to see what to document before making a compatibility claim.</p>
     </section>}
   </main></>;
 }
