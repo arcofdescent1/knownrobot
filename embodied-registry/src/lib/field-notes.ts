@@ -7,12 +7,101 @@ export type FieldNote = {
   datePublished: string;
   readTime: string;
   label?: string;
+  byline?: string;
   cta?: { prompt: string; label: string; href: string };
   sections: { heading: string; paragraphs: string[]; bullets?: string[]; command?: string }[];
   sources: { label: string; href: string }[];
 };
 
+const actCompanion = {
+  published: "November 30, 2026",
+  datePublished: "2026-11-30",
+  readTime: "2 min",
+  byline: "Known Robot Editorial",
+  label: "ACT COMPATIBILITY GUIDE",
+  sources: [
+    { label: "The worked ACT compatibility check", href: "/field-notes/before-you-load-an-act-checkpoint-on-an-so-101" },
+    { label: "Pinned metadata assessment and manifest", href: "/assessments/abdul004-so101-act-policy-v5-c14c7f4" },
+  ],
+};
+
 export const fieldNotes: FieldNote[] = [
+  {
+    ...actCompanion,
+    slug: "so-101-act-camera-names-and-viewpoints",
+    number: "08",
+    title: "Your wrist camera is named Wrist. Is it looking from the wrist?",
+    summary: "A preflight check for camera keys, physical viewpoints, and image preprocessing on an SO-101.",
+    sections: [
+      {
+        heading: "Check the name and the picture",
+        paragraphs: [
+          "The ball-in-cup checkpoint in our worked assessment expects observation.images.overhead and observation.images.wrist. Both have shape [3, 480, 640]. That tells you what to compare at the policy interface. A tensor has no idea where you taped the camera.",
+          "Hypothetical example — Your adapter calls a top-down camera front. Its name differs from overhead, but the viewpoint may match. If front is mounted at table height, changing the name leaves the viewpoint mismatch in place.",
+        ],
+      },
+      {
+        heading: "Make a two-frame preflight record",
+        paragraphs: ["With the arm stationary, save a frame from each feed as it reaches the policy interface. Record the source device, feature key, physical mount, and any rotation, crop, resize, or channel conversion."],
+        bullets: [
+          "Compare where the gripper, object, and target appear against upstream reference frames if available.",
+          "Verify which device supplies each feature key after preprocessing. Identical tensor shapes can hide swapped feeds.",
+          "Record the result for each camera as a key mismatch, a viewpoint mismatch, a documented match, or an open question. If reference views are missing, leave the viewpoint comparison open.",
+        ],
+      },
+    ],
+  },
+  {
+    ...actCompanion,
+    slug: "so-101-act-six-action-values",
+    number: "09",
+    title: "Six action values walk into a robot",
+    summary: "How to turn a matching action shape into a reviewable mapping for an SO-101.",
+    sections: [
+      {
+        heading: "Write the labels in the margins",
+        paragraphs: [
+          "The assessed ACT manifest records action as a vector with shape [6]. For each position, find the actuator or control channel, units or normalized scale, and whether the value represents an absolute target or a change. Check the state mapping separately.",
+          "Hypothetical example — A six-value source puts the gripper in slot 5, counting from zero. A local adapter puts it in slot 4. The shape check passes. The two adapters have agreed on arithmetic and very little else.",
+        ],
+      },
+      {
+        heading: "Trace the mapping without sending a command",
+        paragraphs: ["Make six rows numbered 0–5. For each row, record the source feature or processor evidence, the local channel, and the interpretation after postprocessing."],
+        bullets: [
+          "Start with the pinned dataset feature schema and policy postprocessor. Cite the revision and file behind each mapping. The assessed manifest names the dataset, while leaving its revision and schema unset.",
+          "Compare the source mapping with the adapter’s configuration or implementation. Record any conversion and where it occurs.",
+          "Keep unresolved rows marked unknown. A table with one honest blank is more useful than a complete table built on a guess.",
+        ],
+      },
+    ],
+  },
+  {
+    ...actCompanion,
+    slug: "so-101-act-blocked-before-first-trial",
+    number: "10",
+    title: "The rollout that never rolled",
+    summary: "A short template for reporting a preflight blocker without turning it into a trial outcome.",
+    sections: [
+      {
+        heading: "Document where you stopped",
+        paragraphs: [
+          "A blocked preflight can save the next team an afternoon. Pin the checkpoint and adapter revisions, describe the setup, and record the first decisive blocker with the expected and observed values. Include the relevant log excerpt or configuration snippet when it can be shared.",
+          "Hypothetical example — The pinned ball-in-cup checkpoint expects observation.images.overhead. The local feature inventory contains observation.images.front and observation.images.wrist. The operator stops before enabling motion because the front feed has no documented overhead mapping. The scorecard has stayed very clean. It also has no scores.",
+        ],
+      },
+      {
+        heading: "Copy this reporting structure",
+        paragraphs: ["Use this template for your own observed attempt. The worked assessment linked below is metadata-only and supplies the checkpoint context for the hypothetical."],
+        bullets: [
+          "Source and setup — checkpoint commit, adapter revision, robot, gripper, camera mounts and feature keys, and framework version if known.",
+          "Decisive check — what you expected, what you observed, and the evidence another person could inspect.",
+          "Disposition — blocked before trial one. Record planned trials if declared, zero trials started, and success rate unmeasured.",
+          "Condition for retry — state what evidence or configuration change would resolve the blocker. In the hypothetical, that means verifying the physical viewpoint and documenting the feature mapping.",
+        ],
+      },
+    ],
+  },
   {
     slug: "before-you-load-an-act-checkpoint-on-an-so-101",
     number: "07",
