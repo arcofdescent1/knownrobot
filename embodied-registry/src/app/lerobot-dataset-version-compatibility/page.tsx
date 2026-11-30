@@ -6,7 +6,7 @@ import { pageMetadata, siteOrigin } from "@/lib/seo";
 
 const path = "/lerobot-dataset-version-compatibility";
 const title = "LeRobot Dataset Version Compatibility: v2.1 vs v3.0 — Known Robot";
-const description = "Fix a LeRobot v2.1 vs v3.0 dataset mismatch with a worked PushT example. Check meta/info.json, identify the loader version, and pin both revisions.";
+const description = "Check meta/info.json and your installed LeRobot version to decide whether to upgrade the loader, use a v2.1 revision, or convert to v3.0.";
 const url = `${siteOrigin}${path}`;
 
 export const metadata: Metadata = pageMetadata(path, title, description);
@@ -28,25 +28,34 @@ const faqs = [
 
 export default function LeRobotDatasetVersionCompatibilityPage() {
   return <main><SiteHeader/><StructuredData value={[
-    { "@context": "https://schema.org", "@type": "TechArticle", headline: "LeRobot dataset version compatibility: v2.1 vs v3.0", description, datePublished: "2026-10-07", dateModified: "2026-10-07", mainEntityOfPage: url, url, author: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, publisher: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, about: ["LeRobotDataset v2.1", "LeRobotDataset v3.0", "robot dataset compatibility", "robot policy reproducibility"] },
+    { "@context": "https://schema.org", "@type": "TechArticle", headline: "LeRobot dataset version compatibility: v2.1 vs v3.0", description, datePublished: "2026-10-07", dateModified: "2026-11-30", mainEntityOfPage: url, url, author: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, publisher: { "@type": "Organization", name: "Known Robot", url: siteOrigin }, about: ["LeRobotDataset v2.1", "LeRobotDataset v3.0", "robot dataset compatibility", "robot policy reproducibility"] },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Known Robot", item: siteOrigin },
       { "@type": "ListItem", position: 2, name: "LeRobot dataset version compatibility", item: url },
     ] },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ]}/><article className="editorial-page">
-    <header className="editorial-hero"><p className="kicker">LEROBOT DATASETS · VERSION DIAGNOSTIC</p><h1>LeRobot dataset v2.1 or v3.0: what will load?</h1><p className="editorial-deck">Separate the dataset-format version from the installed LeRobot package, diagnose version mismatches, and preserve provenance before converting an artifact.</p></header>
+    <header className="editorial-hero">
+      <p className="kicker">LEROBOT DATASETS · VERSION DIAGNOSTIC</p>
+      <h1>LeRobot dataset v2.1 or v3.0: what will load?</h1>
+      <p className="editorial-deck">Check <code>codebase_version</code> in <code>meta/info.json</code> and run <code>python -m pip show lerobot</code> in the environment that failed. Those two values tell you which compatibility path to check.</p>
+      <ul>
+        <li><strong>v3.0 dataset with a v2.1-era loader:</strong> try a v3-capable LeRobot version in a separate environment. If the loader must stay pinned, find a documented v2.1 dataset revision.</li>
+        <li><strong>v2.1 dataset with a v3-only workflow:</strong> preserve the source revision and use the <a href="https://huggingface.co/docs/lerobot/lerobot-dataset-v3">official conversion guidance</a> to create a separate v3.0 artifact.</li>
+      </ul>
+      <p><a href="#pusht-version-example">Try the pinned PushT mismatch example →</a></p>
+    </header>
 
     <section className="editorial-section"><p className="section-number">01</p><div><h2>Start with two different version numbers</h2><p>LeRobot’s package release and a dataset’s <code>codebase_version</code> describe different things. A dataset can declare format <code>v3.0</code> while the installed Python package is <code>0.6.x</code>. Capture both, plus the immutable dataset revision, before diagnosing a failure.</p><p>A fresh <a href="https://github.com/huggingface/lerobot/issues/4851">upstream bug report</a> shows why this matters: the current compatibility check can display a newer-dataset warning for an older dataset and remain silent for a newer one. Until that behavior is resolved, verify the values directly rather than trusting the warning text alone.</p></div></section>
 
     <section className="editorial-section"><p className="section-number">02</p><div><h2>Compatibility decision table</h2><div className="table-wrap"><table><thead><tr><th>Dataset format</th><th>Installed code</th><th>Expected decision</th><th>Next step</th></tr></thead><tbody>{rows.map(([dataset, code, decision, next]) => <tr key={`${dataset}-${code}`}><td><code>{dataset}</code></td><td>{code}</td><td>{decision}</td><td>{next}</td></tr>)}</tbody></table></div><p>This table is a diagnostic guide, not a substitute for the version-specific upstream release notes. A readable dataset can still be semantically incompatible with a policy.</p></div></section>
 
     <section className="editorial-section"><p className="section-number">03</p><div>
-      <h2>Worked mismatch: a v2.1 loader meets a v3.0 PushT dataset</h2>
+      <h2 id="pusht-version-example">Worked mismatch: a v2.1 loader meets a v3.0 PushT dataset</h2>
       <p>Hypothetical setup using real dataset metadata. You inherited a workflow pinned to LeRobot 0.3.3 and pointed it at <code>lerobot/pusht_image</code>. Before changing the workflow, compare the installed package and the dataset metadata.</p>
       <pre className="evidence-json"><code>{["python -m pip show lerobot", "curl -fsSL https://huggingface.co/datasets/lerobot/pusht_image/resolve/1b84c4882e2ab57ccfa3135e4becec6448a32f22/meta/info.json -o pusht-info.json", "python -c \"import json; print(json.load(open('pusht-info.json', encoding='utf-8'))['codebase_version'])\""].join("\n")}</code></pre>
       <p>The pinned file returns <code>v3.0</code>. A loader written for the v2.1 layout expects episode files organized differently. Upgrading the loader in a separate environment is the right direction for this case. If the legacy loader must stay pinned, look for a documented v2.1 dataset revision and check its feature schema before substituting it. This example checks metadata without attempting a load.</p>
-      <p><Link href="/artifacts/huggingface-lerobot-pusht-image">Inspect the pinned PushT dataset record →</Link> · <Link href="/collections/pusht-policy-and-dataset">Compare it with the ACT PushT checkpoint →</Link></p>
+      <p><Link href="/artifacts/huggingface-lerobot-pusht-image">Inspect the pinned PushT dataset record →</Link> · <Link href="/field-notes/pusht-act-policy-dataset-feature-map">Compare the PushT datasets and ACT checkpoint →</Link> · <Link href="/collections/pusht-policy-and-dataset">Browse the PushT collection →</Link></p>
     </div></section>
 
     <section className="editorial-section"><p className="section-number">04</p><div><h2>Before conversion, preserve the source</h2><ul><li>Repository and full immutable commit SHA.</li><li>Dataset <code>codebase_version</code> from metadata.</li><li>Installed LeRobot package version and source revision.</li><li>Hashes for metadata, task indexes and episode indexes.</li><li>The original license, authorship and collection attribution.</li></ul><p>Conversion creates a derived artifact. Record the converter command and version, configuration, output revision, file hashes, warnings and any dropped or rewritten fields. Never overwrite the only copy of the source dataset.</p></div></section>

@@ -31,7 +31,7 @@ export const fieldNotes: FieldNote[] = [
     slug: "pusht-act-policy-dataset-feature-map",
     number: "11",
     title: "LeRobot PushT dataset feature map for an ACT checkpoint",
-    summary: "Compare the exact ACT checkpoint and two pinned PushT dataset revisions, including image layout, storage type, and what the training metadata leaves unresolved.",
+    summary: "Start with lerobot/pusht for this ACT checkpoint. It stores observations as video. The related lerobot/pusht_image stores images. Both declare v3.0 and 10 FPS, while the checkpoint leaves its exact training revision unknown.",
     published: "November 30, 2026",
     datePublished: "2026-11-30",
     readTime: "3 min",
@@ -39,9 +39,10 @@ export const fieldNotes: FieldNote[] = [
     label: "PINNED METADATA COMPARISON",
     sections: [
       {
-        heading: "Start with the dataset the checkpoint names",
+        heading: "Which PushT dataset should I use?",
         paragraphs: [
-          "The pinned aadarshram/act_pusht assessment names lerobot/pusht and leaves its training revision unset. We inspected the pinned lerobot/pusht and lerobot/pusht_image metadata as two candidate inputs. Both declare LeRobotDataset v3.0 and 10 FPS.",
+          "For aadarshram/act_pusht, start with the pinned lerobot/pusht metadata linked below. The assessed checkpoint names that repository, and its images are stored as AV1 video. Choose lerobot/pusht_image as a separate candidate when you specifically need image-backed observations. Its shared feature names are a reason to compare decoded samples before substituting it.",
+          "The checkpoint expects images in [3, 96, 96] channel-first order, plus two-value state and action vectors. Both datasets store images with dimensions [96, 96, 3]. Check what your loader delivers after decoding and preprocessing.",
         ],
       },
       {
@@ -50,8 +51,7 @@ export const fieldNotes: FieldNote[] = [
           "The checkpoint expects observation.image, observation.state, and action. Both dataset metadata files declare those keys. They also agree on the state and action shapes of [2], with channels labeled motor_0 and motor_1.",
         ],
         bullets: [
-          "observation.image — both datasets declare [96, 96, 3], ordered height, width, channel. The checkpoint expects [3, 96, 96]. Inspect the tensor after your loader and preprocessing, since the metadata describes the stored sample.",
-          "Storage — lerobot/pusht declares an AV1 video feature and lerobot/pusht_image declares an image feature. Compare decoded samples and verify any conversion, channel order, value range, and normalization at the model boundary.",
+          "observation.image — confirm the decoded sample’s channel order and value range at the model boundary. Compare the video-backed and image-backed sample paths if you’re evaluating a substitution.",
           "State and action — matching lengths and channel labels leave units, scaling, and action semantics to verify. The checkpoint declares mean/std normalization for visual, state, and action features. Record which statistics the actual processors use.",
         ],
       },
