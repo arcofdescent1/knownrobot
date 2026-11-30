@@ -9,6 +9,7 @@ export type FieldNote = {
   label?: string;
   byline?: string;
   cta?: { prompt: string; label: string; href: string };
+  primaryAction?: { label: string; href: string };
   related?: { label: string; href: string }[];
   sections: { heading: string; paragraphs: string[]; bullets?: string[]; command?: string }[];
   sources: { label: string; href: string }[];
@@ -63,7 +64,7 @@ export const fieldNotes: FieldNote[] = [
         ],
       },
     ],
-    cta: { prompt: "Want to check a different checkpoint against its declared inputs?", label: "Try the web validator →", href: "/validator#web-validator-title" },
+    primaryAction: { label: "Inspect the pinned ACT PushT assessment →", href: "/assessments/aadarshram-act-pusht-6d403b1" },
     sources: [
       { label: "ACT PushT assessment and manifest", href: "/assessments/aadarshram-act-pusht-6d403b1" },
       { label: "Pinned ACT policy configuration", href: "https://huggingface.co/aadarshram/act_pusht/blob/6d403b142934aaef61fc07f5eec1515c4325751f/config.json" },

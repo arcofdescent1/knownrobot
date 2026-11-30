@@ -9,7 +9,8 @@ export const metadata: Metadata = pageMetadata("/validator", "LeRobot Policy Val
 
 const install = "pipx install .  # from the Known Robot 1.6.0 checkout";
 
-export default function ValidatorPage() {
+export default async function ValidatorPage({ searchParams }: PageProps<"/validator">) {
+  const { example } = await searchParams;
   return <>
     <SiteHeader />
     <main className="validator-page">
@@ -37,7 +38,7 @@ export default function ValidatorPage() {
         </div>
       </section>
 
-      <WebValidator />
+      <WebValidator key={example === "act-pusht" ? "act-pusht" : "empty"} prefillPushT={example === "act-pusht"} />
 
       <section className="quickstart" aria-labelledby="validator-example">
         <div><h2 id="validator-example">Read the example result</h2></div>

@@ -45,7 +45,8 @@ export default function LeRobotDatasetVersionCompatibilityPage() {
         <li><strong>v3.0 dataset with a v2.1-era loader:</strong> try a v3-capable LeRobot version in a separate environment. If the loader must stay pinned, find a documented v2.1 dataset revision.</li>
         <li><strong>v2.1 dataset with a v3-only workflow:</strong> preserve the source revision and use the <a href="https://huggingface.co/docs/lerobot/lerobot-dataset-v3">official conversion guidance</a> to create a separate v3.0 artifact.</li>
       </ul>
-      <p><a href="#pusht-version-example">Try the pinned PushT mismatch example →</a></p>
+      <p><Link className="primary-link" href="/validator?example=act-pusht#web-validator-title">Try the pinned ACT PushT example in the validator →</Link></p>
+      <p>See what the checkpoint declares about its dataset. For the loader version mismatch itself, follow the <a href="#pusht-version-example">worked dataset check</a> below.</p>
     </header>
 
     <section className="editorial-section"><p className="section-number">01</p><div><h2>Start with two different version numbers</h2><p>LeRobot’s package release and a dataset’s <code>codebase_version</code> describe different things. A dataset can declare format <code>v3.0</code> while the installed Python package is <code>0.6.x</code>. Capture both, plus the immutable dataset revision, before diagnosing a failure.</p><p>A fresh <a href="https://github.com/huggingface/lerobot/issues/4851">upstream bug report</a> shows why this matters: the current compatibility check can display a newer-dataset warning for an older dataset and remain silent for a newer one. Until that behavior is resolved, verify the values directly rather than trusting the warning text alone.</p></div></section>

@@ -30,7 +30,7 @@ export async function signUp(_: AuthActionState, form: FormData): Promise<AuthAc
   if (error) return fail(error.status === 429 ? "Too many attempts. Wait and try again." : "Registration could not be completed. Check the fields or use account recovery if you may already be registered.");
   const service=getServiceSupabaseClient();
   if(data.user&&service)await recordAcquisitionAccountEvent(service,"signup",data.user.id);
-  return success("Check your email to verify your account, then sign in.");
+  return success("Check your email. Open the verification link in the same browser to continue.");
 }
 export async function signInWithPassword(_: AuthActionState, form: FormData): Promise<AuthActionState> {
   const parsed = loginSchema.safeParse(Object.fromEntries(form));
