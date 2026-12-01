@@ -55,8 +55,24 @@ function routeEvent(pathname: string) {
   return null;
 }
 
-function sendEvent(name: string, parameters: Record<string, string> = {}) {
-  if (consentSnapshot() === "accepted") window.gtag?.("event", name, parameters);
+function analyticsUrl(value: string) {
+  if (!value) return "";
+  const url = new URL(value);
+  url.hash = "";
+  url.searchParams.delete("verified_signup");
+  if (url.origin === window.location.origin &&
+    /^\/(?:validator\/checks|signup|login|auth\/callback|artifacts\/import)(?:\/|$)/.test(url.pathname)) {
+    url.search = "";
+  }
+  return url.href;
+}
+
+export function sendEvent(name: string, parameters: Record<string, string> = {}) {
+  if (consentSnapshot() === "accepted") window.gtag?.("event", name, {
+    page_location: analyticsUrl(window.location.href),
+    page_referrer: analyticsUrl(document.referrer),
+    ...parameters,
+  });
 }
 
 export function Analytics() {
@@ -85,6 +101,12 @@ export function Analytics() {
     });
     const name = routeEvent(pathname);
     if (name) sendEvent(name, { page_path: pathname });
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("verified_signup") === "1") {
+      sendEvent("signup_verified", { page_path: pathname });
+      url.searchParams.delete("verified_signup");
+      window.history.replaceState(window.history.state, "", url);
+    }
   }, [consent, pathname]);
 
   useEffect(() => {

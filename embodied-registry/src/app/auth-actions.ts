@@ -1,5 +1,5 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionClient, emailAuthReady } from "@/lib/supabase/session";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
@@ -33,6 +33,12 @@ export async function signUp(_: AuthActionState, form: FormData): Promise<AuthAc
     return fail("This email is already registered. Log in below, or reset your password from the login page.");
   }
   if (error) return fail(error.status === 429 ? "Too many attempts. Wait and try again." : "Registration could not be completed. Check the fields or use account recovery if you may already be registered.");
+  if (data.user && !data.user.email_confirmed_at) {
+    (await cookies()).set("kr_pending_signup", data.user.id, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
+      path: "/auth/callback", maxAge: 86400,
+    });
+  }
   const service=getServiceSupabaseClient();
   if(data.user&&service)await recordAcquisitionAccountEvent(service,"signup",data.user.id);
   return success("Check your email. Open the verification link in the same browser to continue.");

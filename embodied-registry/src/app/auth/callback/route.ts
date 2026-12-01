@@ -16,5 +16,13 @@ export async function GET(request: NextRequest) {
   const { data, error } = await client.auth.exchangeCodeForSession(code);
   const service=getServiceSupabaseClient();
   if(!error&&data.user&&service)await recordAcquisitionAccountEvent(service,"signup",data.user.id);
-  return NextResponse.redirect(error ? retry : new URL(safeNext, request.url));
+  if (error) return NextResponse.redirect(retry);
+  const destination = new URL(safeNext, request.url);
+  const pending = request.cookies.get("kr_pending_signup")?.value;
+  if (pending && pending === data.user?.id && data.user.email_confirmed_at) {
+    destination.searchParams.set("verified_signup", "1");
+  }
+  const response = NextResponse.redirect(destination);
+  if (pending) response.cookies.set("kr_pending_signup", "", { path: "/auth/callback", maxAge: 0 });
+  return response;
 }

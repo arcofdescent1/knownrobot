@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import {
   accountActivitySummarySchema,
   privacySafeAccountSummary,
@@ -14,6 +15,15 @@ const responseHeaders = {
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, nofollow, noarchive",
 };
+
+const count = z.number().int().nonnegative();
+const validatorFunnel = z.object({
+  accounts_created: count,
+  accounts_verified: count,
+  first_checks_saved: count,
+  created_cohort_verified: count,
+  created_cohort_first_saved: count,
+});
 
 export async function GET(request: Request) {
   if (
@@ -46,16 +56,30 @@ export async function GET(request: Request) {
         }),
     },
   });
-  const { data, error } = await client.rpc("operator_account_activity_summary", {
-    p_as_of: new Date().toISOString(),
-  });
+  const to = new Date();
+  to.setUTCHours(0, 0, 0, 0);
+  const from = new Date(to);
+  from.setUTCDate(from.getUTCDate() - 28);
+  const [activity, funnel] = await Promise.all([
+    client.rpc("operator_account_activity_summary", { p_as_of: new Date().toISOString() }),
+    client.rpc("operator_validator_funnel", { p_from: from.toISOString(), p_to: to.toISOString() }),
+  ]);
+  const { data, error } = activity;
   const parsed = accountActivitySummarySchema.safeParse(data);
   if (error || !parsed.success)
     return Response.json(
       { error: "Reporting service is unavailable." },
       { status: 503, headers: responseHeaders },
     );
-  return Response.json(privacySafeAccountSummary(parsed.data), {
+  const counts = validatorFunnel.safeParse(funnel.data);
+  return Response.json({
+    ...privacySafeAccountSummary(parsed.data),
+    validator_funnel: {
+      from_inclusive: from.toISOString(),
+      to_exclusive: to.toISOString(),
+      counts: !funnel.error && counts.success ? counts.data : null,
+    },
+  }, {
     headers: responseHeaders,
   });
 }
