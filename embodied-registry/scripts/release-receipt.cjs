@@ -15,7 +15,9 @@ function receipt(sourceRoot = root) {
   try {
     revision = git(['rev-parse', 'HEAD']).trim();
     if (!/^[a-f0-9]{40}$/.test(revision)) throw Error('Invalid source revision');
-    dirty = !!git(['status', '--porcelain', '--untracked-files=normal']).trim();
+    const changes = git(['status', '--porcelain', '--untracked-files=normal']).trimEnd();
+    dirty = !!changes;
+    if (dirty && process.env.VERCEL === '1') console.warn('Release checkout changes:', changes.slice(0, 1200));
     files = [...new Set(git(['ls-files', '-z', '--cached', '--others', '--exclude-standard']).split('\0').filter(Boolean))].sort();
     scope = 'git_repository';
   } catch {
