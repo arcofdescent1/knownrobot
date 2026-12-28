@@ -11,7 +11,8 @@ export const metadata: Metadata = pageMetadata("/validator", "LeRobot Policy Val
 const install = "pipx install .  # from the Known Robot 1.6.0 checkout";
 
 export default async function ValidatorPage({ searchParams }: PageProps<"/validator">) {
-  const { example, mode } = await searchParams;
+  const { example, mode, policy, dataset } = await searchParams;
+  const selected = typeof policy==="string" && typeof dataset==="string" ? { ...lookupExample(policy),dataset:lookupExample(dataset).dataset,revision:lookupExample(dataset).revision } : lookupExample(typeof example==="string"?example:"");
   return <>
     <SiteHeader />
     <main className="validator-page">
@@ -39,10 +40,10 @@ export default async function ValidatorPage({ searchParams }: PageProps<"/valida
         </div>
       </section>
 
-      <WebValidator preset={lookupExample(typeof example==="string"?example:"")} initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={String(mode)+String(example)} prefillPushT={example === "act-pusht"} />
+      <WebValidator preset={selected} initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={JSON.stringify([mode,example,policy,dataset])} prefillPushT={example === "act-pusht"} />
 
       <section className="quickstart" aria-labelledby="validator-example">
-        <div><h2 id="validator-example">Read the example result</h2></div>
+        <div><h2 id="validator-example">Read the example result</h2><a href="/demo/index.html">Explore 17 pinned comparisons →</a></div>
         <ol className="command-steps">
           <li><span>1</span><div><strong>Found</strong><p>The ACT PushT example resolves a full commit and detects the policy configuration and a dataset reference. A reference is a starting point for finding the exact dataset revision.</p></div></li>
           <li><span>2</span><div><strong>Missing</strong><p>The inspected files did not include a dependency declaration. Look for a versioned environment or a reproducible install record before trying to run the policy.</p></div></li>
