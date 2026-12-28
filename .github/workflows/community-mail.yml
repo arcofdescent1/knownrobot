@@ -1,0 +1,11 @@
+name: Retry community mail
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error --max-time 65 -X POST https://knownrobot.com/api/internal/community-mail

@@ -13,6 +13,7 @@ export const discussionKindSchema = z.enum([
 const requestKinds = new Set(["reproduction_request", "evidence_request"]);
 export const discussionThreadSchema = z.object({
   artifact_id: z.uuid().nullable(),
+  tags:z.string().max(150).optional().transform(value=>Array.from(new Set((value||"").toLowerCase().split(/[, ]+/).filter(Boolean)))).pipe(z.array(z.string().regex(/^[a-z0-9][a-z0-9.-]{0,23}$/, "Use short tags such as so-101 or lerobot.")).max(5)),
   field_note_slug: z.string().regex(/^[a-z0-9-]+$/).max(180).optional(),
   kind: discussionKindSchema,
   title: z.string().trim().min(8).max(180),

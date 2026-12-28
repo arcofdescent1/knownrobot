@@ -8,6 +8,7 @@ import {
   discussionStatusSchema, discussionThreadSchema, messageRequestSchema, reportSchema,
   type CommunityState,
 } from "@/lib/community-contract";
+import {announce,scheduleMail} from "@/lib/participation";
 import { notifyFollowers } from "@/lib/platform-service";
 
 const fail = (message: string): CommunityState => ({ ok: false, message });
@@ -24,7 +25,10 @@ async function activity(service: NonNullable<ReturnType<typeof getServiceSupabas
 }
 async function notify(service: NonNullable<ReturnType<typeof getServiceSupabaseClient>>, recipients: Array<string | null | undefined>, eventType: string, title: string, body: string, href: string, actor: string, resource: string) {
   const rows = [...new Set(recipients)].filter((id): id is string => Boolean(id) && id !== actor).map(recipient_id => ({ recipient_id, event_type: eventType, title, body, href, actor_id: actor, resource_key: resource }));
-  if (rows.length) await service.from("notifications").upsert(rows, { onConflict: "recipient_id,event_type,resource_key", ignoreDuplicates: true });
+  if(rows.length){
+    await service.from("notifications").upsert(rows.map(row=>({...row,title:row.title.slice(0,200)})), { onConflict: "recipient_id,event_type,resource_key", ignoreDuplicates: true });
+    scheduleMail();
+  }
 }
 const relation = <T,>(value: T | T[] | null | undefined): T | null => Array.isArray(value) ? value[0] || null : value || null;
 
@@ -39,12 +43,16 @@ export async function createDiscussion(_: CommunityState, form: FormData): Promi
     const artifact = artifact_id ? await service.from("artifacts").select("id,slug,title").eq("id", artifact_id).maybeSingle() : {data:null};
     if (artifact_id && !artifact.data) return fail("Artifact not found.");
     if (artifact.data && parsed.data.kind === "maintainer_announcement" && !await canManageThread(service, user.id, { author_id: "", artifact_id: artifact.data.id })) return fail("Only a verified artifact maintainer can publish a maintainer announcement.");
+    const recent=await service.from("discussion_threads").select("id",{head:true,count:"exact"}).eq("author_id",user.id).gte("created_at",new Date(Date.now()-3600000).toISOString());
+    if((recent.count||0)>=5)return fail("Five discussions per hour. Try again later.");
     const created = await service.from("discussion_threads").insert({ ...parsed.data, author_id: user.id }).select("id").single();
     if (created.error) throw created.error;
     await service.from("discussion_history").insert({ thread_id: created.data.id, actor_id: user.id, from_status: null, to_status: "open", note: "Discussion created." });
     const isRequest = ["reproduction_request", "evidence_request"].includes(parsed.data.kind);
     await activity(service, user.id, isRequest ? "collaboration_request_started" : "discussion_started", artifact_id ?? created.data.id, created.data.id);
     if (artifact.data) await notifyFollowers(service, { artifact_id: artifact.data.id }, isRequest ? "collaboration_request" : "discussion_reply", `${artifact.data.title}: ${parsed.data.title}`, isRequest ? parsed.data.desired_outcome : "A contributor started a public artifact discussion.", `/artifacts/${artifact.data.slug}/discussions/${created.data.id}`, user.id, created.data.id);
+    await announce(service,{kind:"question",actor:user.id,thread:created.data.id,key:created.data.id,title:parsed.data.title,body:parsed.data.body,
+      href:(artifact.data?"/artifacts/"+artifact.data.slug:"")+"/discussions/"+created.data.id});
     if (artifact.data) revalidatePath(`/artifacts/${artifact.data.slug}`);
     revalidatePath("/discussions");
     return { ok: true, message: isRequest ? "Collaboration request published." : "Discussion published.", href: artifact.data ? `/artifacts/${artifact.data.slug}/discussions/${created.data.id}` : `/discussions/${created.data.id}` };
@@ -58,13 +66,18 @@ export async function replyToDiscussion(_: CommunityState, form: FormData): Prom
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const thread = await service.from("discussion_threads").select("id,title,status,author_id,artifact_id,artifacts(slug,title)").eq("id", parsed.data.thread_id).maybeSingle();
     if (!thread.data || thread.data.status === "closed") return fail("This discussion is closed.");
+    if(parsed.data.parent_id && !(await service.from("discussion_posts").select("id").eq("id",parsed.data.parent_id).eq("thread_id",thread.data.id).maybeSingle()).data)return fail("Reply does not belong to this thread.");
+    const recent=await service.from("discussion_posts").select("id",{head:true,count:"exact"}).eq("author_id",user.id).gte("created_at",new Date(Date.now()-3600000).toISOString());
+    if((recent.count||0)>=30)return fail("Reply limit reached. Try again later.");
     const post = await service.from("discussion_posts").insert({ thread_id: parsed.data.thread_id, parent_id: parsed.data.parent_id || null, body: parsed.data.body, author_id: user.id }).select("id").single();
     if (post.error) throw post.error;
     await service.from("discussion_threads").update({ updated_at: new Date().toISOString() }).eq("id", parsed.data.thread_id);
     const participants = await service.from("discussion_posts").select("author_id").eq("thread_id", parsed.data.thread_id);
     const artifact = relation(thread.data.artifacts);
     await activity(service, user.id, "discussion_replied", thread.data.artifact_id ?? thread.data.id, post.data.id);
-    await notify(service, [thread.data.author_id, ...(participants.data || []).map(row => row.author_id)], "discussion_reply", `Reply: ${thread.data.title}`, "A contributor replied to a discussion.", artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`, user.id, post.data.id);
+    await announce(service,{kind:"reply",thread:thread.data.id,actor:user.id,key:post.data.id,title:thread.data.title,body:parsed.data.body,
+      recipients:[thread.data.author_id,...(participants.data||[]).map(r=>r.author_id)],
+      href:(artifact?"/artifacts/"+artifact.slug:"")+"/discussions/"+thread.data.id});
     revalidatePath(artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`);
     return { ok: true, message: "Reply published." };
   } catch (error) { return fail(error instanceof Error ? error.message : "Reply could not be published."); }
@@ -88,12 +101,14 @@ export async function updateDiscussionStatus(_: CommunityState, form: FormData):
     const thread = await service.from("discussion_threads").select("id,author_id,artifact_id,kind,status,title,artifacts(slug)").eq("id", parsed.data.thread_id).maybeSingle();
     if (!thread.data || !await canManageThread(service, user.id, thread.data)) return fail("Only the requester or a verified artifact maintainer can change this status.");
     if (thread.data.status === parsed.data.status) return fail("The discussion already has that status.");
-    const updated = await service.from("discussion_threads").update({ status: parsed.data.status, updated_at: new Date().toISOString() }).eq("id", thread.data.id);
+    const updated = await service.from("discussion_threads").update({ status: parsed.data.status, ...(parsed.data.status==="open"||parsed.data.status==="in_progress"||parsed.data.status==="blocked"?{accepted_post_id:null}:{}), updated_at: new Date().toISOString() }).eq("id", thread.data.id);
     if (updated.error) throw updated.error;
     await service.from("discussion_history").insert({ thread_id: thread.data.id, actor_id: user.id, from_status: thread.data.status, to_status: parsed.data.status, note: parsed.data.note });
     const participants = await service.from("discussion_posts").select("author_id").eq("thread_id", thread.data.id);
     const artifact = relation(thread.data.artifacts);
-    await notify(service, [thread.data.author_id, ...(participants.data || []).map(row => row.author_id)], "collaboration_status", `${thread.data.title}: ${parsed.data.status.replace("_", " ")}`, parsed.data.note || "The discussion status changed.", artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`, user.id, `${thread.data.id}:${parsed.data.status}`);
+    await announce(service,{kind:"status",thread:thread.data.id,actor:user.id,key:thread.data.id+":"+parsed.data.status,title:thread.data.title,
+      recipients:[thread.data.author_id,...(participants.data||[]).map(r=>r.author_id)],
+      href:(artifact?"/artifacts/"+artifact.slug:"")+"/discussions/"+thread.data.id});
     if (["reproduction_request", "evidence_request"].includes(thread.data.kind) && parsed.data.status === "resolved") await activity(service, user.id, "collaboration_request_completed", thread.data.artifact_id ?? thread.data.id, thread.data.id);
     revalidatePath(artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`);
     return { ok: true, message: `Status changed to ${parsed.data.status.replace("_", " ")}.` };
@@ -136,7 +151,7 @@ export async function requestConversation(_: CommunityState, form: FormData): Pr
     const first = await service.from("direct_messages").insert({ conversation_id: conversation.data.id, sender_id: user.id, recipient_id: recipient.data.id, body: parsed.data.note }).select("id").single();
     if (first.error) throw first.error;
     await activity(service, user.id, "message_request_sent", artifact.data.id, conversation.data.id);
-    await notify(service, [recipient.data.id], "message_request", `Message request about ${artifact.data.title}`, "A contributor with shared public artifact activity requested a private conversation.", "/messages", user.id, conversation.data.id);
+    await notify(service, [recipient.data.id], "message_request", `Message request about ${artifact.data.title}`, "A contributor with shared public artifact activity requested a private conversation.", "/messages/"+conversation.data.id, user.id, conversation.data.id);
     revalidatePath("/messages");
     return { ok: true, message: "Message request sent. The recipient must accept before you can continue.", href: "/messages" };
   } catch (error) { return fail(error instanceof Error ? error.message : "Message request failed."); }
@@ -151,7 +166,7 @@ export async function respondToConversation(_: CommunityState, form: FormData): 
     if (!conversation.data || conversation.data.recipient_id !== user.id || conversation.data.status !== "pending") return fail("This request cannot be changed.");
     const update = await service.from("message_conversations").update({ status: parsed.data.response, accepted_at: parsed.data.response === "accepted" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", conversation.data.id).eq("status", "pending");
     if (update.error) throw update.error;
-    await notify(service, [conversation.data.requester_id], "message_request", `Message request ${parsed.data.response}`, parsed.data.response === "accepted" ? "You can now exchange private coordination messages." : "The recipient declined the private conversation.", "/messages", user.id, `${conversation.data.id}:${parsed.data.response}`);
+    await notify(service, [conversation.data.requester_id], "message_request", `Message request ${parsed.data.response}`, parsed.data.response === "accepted" ? "You can now exchange private coordination messages." : "The recipient declined the private conversation.", "/messages/"+conversation.data.id, user.id, `${conversation.data.id}:${parsed.data.response}`);
     revalidatePath("/messages");
     return { ok: true, message: `Request ${parsed.data.response}.` };
   } catch (error) { return fail(error instanceof Error ? error.message : "Response failed."); }
@@ -175,7 +190,7 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
     if (sent.error) throw sent.error;
     await activity(service, user.id, "direct_message_sent", conversation.data.id, sent.data.id);
     await service.from("message_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.data.id);
-    await notify(service, [other], "direct_message", "New private coordination message", "A contributor sent a message in an accepted conversation.", "/messages", user.id, sent.data.id);
+    await notify(service, [other], "direct_message", "New private coordination message", "A contributor sent a message in an accepted conversation.", "/messages/"+conversation.data.id, user.id, sent.data.id);
     revalidatePath("/messages");
     return { ok: true, message: "Message sent." };
   } catch (error) { return fail(error instanceof Error ? error.message : "Message failed."); }

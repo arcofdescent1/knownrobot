@@ -10,8 +10,15 @@ export const metadata: Metadata = pageMetadata("/validator", "LeRobot Policy Val
 
 const install = "pipx install .  # from the Known Robot 1.6.0 checkout";
 
+import {readDiagnostic} from "@/lib/diagnostic";
 export default async function ValidatorPage({ searchParams }: PageProps<"/validator">) {
-  const { example, mode, policy, dataset } = await searchParams;
+  const params=await searchParams;
+  const { example, mode, policy, dataset } = params;
+  let replay;
+  if(params.source)try{
+    const q=readDiagnostic("/validator?"+new URLSearchParams(Object.entries(params).filter((e):e is [string,string]=>typeof e[1]==="string")));
+    replay=mode==="dataset"?{dataset:q.get("source")!,revision:q.get("sourcePin")!}:{policy:q.get("source")!,pin:q.get("sourcePin")!,dataset:q.get("paired")||undefined,revision:q.get("pairedPin")||undefined};
+  }catch{/* Ignore untrusted or incomplete inputs. */}
   const selected = typeof policy==="string" && typeof dataset==="string" ? { ...lookupExample(policy),dataset:lookupExample(dataset).dataset,revision:lookupExample(dataset).revision } : lookupExample(typeof example==="string"?example:"");
   return <>
     <SiteHeader />
@@ -40,7 +47,7 @@ export default async function ValidatorPage({ searchParams }: PageProps<"/valida
         </div>
       </section>
 
-      <WebValidator preset={selected} initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={JSON.stringify([mode,example,policy,dataset])} prefillPushT={example === "act-pusht"} />
+      <WebValidator preset={replay??selected} initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={JSON.stringify([mode,example,policy,dataset,replay])} prefillPushT={example === "act-pusht"} />
 
       <section className="quickstart" aria-labelledby="validator-example">
         <div><h2 id="validator-example">Read the example result</h2><a href="/demo/index.html">Explore 17 pinned comparisons →</a></div>

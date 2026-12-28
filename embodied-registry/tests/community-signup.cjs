@@ -6,6 +6,9 @@ const assert=require("node:assert/strict");
 const listen=server=>new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve("http://127.0.0.1:"+server.address().port)));
 const user={id:crypto.randomUUID(),email:"test@example.invalid",aud:"authenticated",identities:[{}]};
 let profile,thread;
+const helper={id:crypto.randomUUID(),email:"helper@example.invalid",handle:"robot-helper",display_name:"Helper",email_confirmed_at:new Date().toISOString(),aud:"authenticated"};
+const posts=[],votes=[],prefs=[],notices=[];
+
 const api=http.createServer(async(req,res)=>{
  const path=new URL(req.url,"http://localhost").pathname;
  let body="";
@@ -16,23 +19,51 @@ const api=http.createServer(async(req,res)=>{
    user.email_confirmed_at=new Date().toISOString();
    value={access_token:"fixture",token_type:"bearer",expires_in:3600,refresh_token:"fixture",user};
  }
- if(path==="/auth/v1/user")value=user;
+ if(path==="/auth/v1/token")value={access_token:"second",token_type:"bearer",expires_in:3600,refresh_token:"secondary",user:helper};
+ if(path==="/auth/v1/user")value=req.headers.authorization==="Bearer second"?helper:user;
+ const payload=body?JSON.parse(body):{};
+ const args=new URL(req.url,"http://localhost").searchParams;
+ const single=req.headers.accept?.includes("object+json");
+ if(path==="/rest/v1/discussion_posts"){
+   if(req.method==="POST"){
+    value={...payload,id:crypto.randomUUID(),profiles:helper,created_at:new Date().toISOString()};
+    posts.push(value);
+   }else value=posts;
+ }
+ if(path==="/rest/v1/helpful_votes"){
+   if(req.method==="POST")votes.push(payload);
+   value=votes;
+ }
+ if(path==="/rest/v1/notifications"&&req.method==="POST")notices.push(...payload);
+ if(path==="/rest/v1/thread_preferences"){
+   if(req.method==="POST"){
+    const old=prefs.find(r=>r.account_id===payload.account_id);
+    if(old)Object.assign(old,payload);else prefs.push(payload);
+   }
+   value=prefs.filter(r=>!args.has("account_id")||"eq."+r.account_id===args.get("account_id"));
+ }
+ if(path==="/rest/v1/rpc/accept_community_answer"){
+   assert.equal(payload.actor,user.id);
+   thread.accepted_post_id=payload.pid;
+   thread.status="resolved";
+   value=true;
+ }
  if(path==="/rest/v1/profiles"){
    if(req.method==="POST")profile=JSON.parse(body);
-   value=profile?[profile]:[];
+   value=args.get("id")==="eq."+helper.id?[helper]:profile?[profile]:[];
  }
  if(path==="/rest/v1/discussion_threads"){
    if(req.method==="POST"){
      thread={...JSON.parse(body),id:crypto.randomUUID(),profiles:profile,artifacts:null,status:"open",created_at:new Date().toISOString()};
      value=thread;
-   }else value=thread?[thread]:[];
+   }else value=thread?(single?thread:[thread]):[];
  }
  res.setHeader("Content-Type","application/json");
  res.end(JSON.stringify(value));
 });
 (async()=>{
  const url=await listen(api);
- Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_ANON_KEY:"local",SUPABASE_SERVICE_ROLE_KEY:"local",KNOWNROBOT_EMAIL_AUTH_READY:"true",NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"development"});
+ Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_ANON_KEY:"local",SUPABASE_SERVICE_ROLE_KEY:"local",KNOWNROBOT_EMAIL_AUTH_READY:"true",NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"development",RESEND_API_KEY:""});
  const server=http.createServer();
  const host=await listen(server);
  const app=require("next")({dev:true,webpack:true,hostname:"127.0.0.1",port:server.address().port});
@@ -77,6 +108,37 @@ const api=http.createServer(async(req,res)=>{
   assert.equal(thread.author_id,user.id);
   assert.equal(new URL(p.url()).pathname,"/discussions/"+thread.id);
   console.log("PASS profile, restored draft, explicit preview, publication and public detail");
+  const second=await browser.newPage();
+  second.setDefaultTimeout(30000);
+  await second.goto(host+"/login?next="+encodeURIComponent("/discussions/"+thread.id));
+  await second.getByText("No thanks",{exact:true}).click();
+  await second.locator("input[name=email]").fill(helper.email);
+  await second.locator("input[name=password]").fill("LocalFixture070");
+  await second.getByRole("button",{name:"Log in",exact:true}).click();
+  const click=(page,name)=>page.getByRole("button",{name,exact:true}).first().click();
+  await click(second,"Follow discussion");
+  await second.getByText("Following this discussion.").waitFor();
+  await second.locator("#reply-to-discussion textarea").fill("Compare each reset observation before taking any action.");
+  await click(second,"Publish reply");
+  await second.getByText("Reply published.").waitFor();
+  assert.equal(notices[0].recipient_id,user.id);
+  assert.equal(await second.getByText("Accept answer",{exact:true}).count(),0);
+  assert.equal(await second.getByRole("button",{name:/^Helpful/}).count(),0);
+  await p.reload();
+  await click(p,"Helpful · 0");
+  await p.getByText("Marked helpful.").waitFor();
+  assert.equal(votes[0].account_id,user.id);
+  await click(p,"Accept answer");
+  await p.getByText("Accepted by the question author").waitFor();
+  assert.equal(notices.at(-1).recipient_id,helper.id);
+  await click(second,"Following · mute thread");
+  await second.getByText("This discussion is muted.").waitFor();
+  const before=notices.length;
+  await p.locator("#reply-to-discussion textarea").fill("These match now. Thank you for checking.");
+  await click(p,"Publish reply");
+  await p.getByText("Reply published.").waitFor();
+  assert.equal(notices.length,before);
+  console.log("PASS two-account follow, reply, author-only acceptance, helpful vote and mute");
  }catch(e){console.log(p.url(),(await p.locator("body").innerText().catch(()=>"")).slice(-380));throw e}
  finally{await browser.close();server.close();api.close();await app.close()}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

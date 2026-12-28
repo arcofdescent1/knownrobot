@@ -42,7 +42,7 @@ export async function saveProfile(
   revalidatePath("/account");
   revalidatePath(`/people/${parsed.data.handle}`);
   const next = safeReturn(form.get("return_path"), "");
-  if (/^\/(discussions|artifacts|messages|sprints|opportunities)([/?#]|$)/.test(next)) redirect(next);
+  if (/^\/(discussions|artifacts|messages|notifications|sprints|opportunities)([/?#]|$)/.test(next)) redirect(next);
   return { ok: true, message: "Public profile saved." };
 }
 export async function createTeam(

@@ -62,6 +62,8 @@ function analyticsUrl(value: string) {
   url.hash = "";
   url.searchParams.delete("verified_signup");
   url.searchParams.delete("q");
+  for(const field of ["source","sourcePin","paired","pairedPin","check","person","conversation"]) url.searchParams.delete(field);
+  if(url.pathname.startsWith("/messages/"))url.pathname="/messages";
   if (url.origin === window.location.origin &&
     /^\/(?:notifications|validator\/checks|signup|login|auth\/callback|artifacts\/import)(?:\/|$)/.test(url.pathname)) {
     url.search = "";

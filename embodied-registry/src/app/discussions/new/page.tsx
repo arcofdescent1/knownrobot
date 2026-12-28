@@ -7,7 +7,7 @@ import { getSessionClient } from "@/lib/supabase/session";
 import { notFound } from "next/navigation";
 
 export const metadata = { title:"Ask a robotics question — Known Robot", robots:{index:false} };
-export default async function Ask({searchParams}:{searchParams:Promise<{note?:string;artifact?:string;kind?:string}>}) {
+export default async function Ask({searchParams}:{searchParams:Promise<{check?:string;note?:string;artifact?:string;kind?:string}>}) {
   const q = await searchParams;
   const note = q.note ? getFieldNote(q.note) : undefined;
   if(q.note && !note) notFound();
@@ -20,6 +20,7 @@ export default async function Ask({searchParams}:{searchParams:Promise<{note?:st
   const query = new URLSearchParams({kind});
   if(note) query.set("note",note.slug);
   if(artifact) query.set("artifact",artifact.slug);
+  if(typeof q.check==="string" && /^[a-f0-9-]{36}$/.test(q.check))query.set("check",q.check);
   const path = "/discussions/new?"+query;
   return <><SiteHeader/><main className="app-page narrow-app">
     <Link href="/discussions">← Discussions</Link>

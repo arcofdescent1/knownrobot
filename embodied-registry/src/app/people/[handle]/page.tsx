@@ -82,7 +82,7 @@ export default async function ProfilePage({
     <>
       <SiteHeader />
       <main className="editorial-page identity-page">
-        <h1>{profile.display_name || profile.handle}</h1>
+        <h1>{profile.display_name || profile.handle}</h1><Link href={"/messages?person="+profile.handle}>Check shared work and request a conversation →</Link>
         <p>
           @{profile.handle} · Known Robot ID: <code>{profile.id}</code>
         </p>

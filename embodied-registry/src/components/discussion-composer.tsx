@@ -15,7 +15,7 @@ export function Composer({path,kind,selected,note,records,signedIn,handle}:Props
       const item = JSON.parse(localStorage.getItem(key)||"null");
       if(!item) return;
       if(Date.now()-item.time>86400000){localStorage.removeItem(key);return;}
-      for(const field of ["kind","artifact_id","title","body","desired_outcome"]){
+      for(const field of ["tags","kind","artifact_id","title","body","desired_outcome"]){
         const input = form.current?.elements.namedItem(field);
         if(input && "value" in input && typeof item.data[field]==="string") input.value=item.data[field];
       }
@@ -29,7 +29,7 @@ export function Composer({path,kind,selected,note,records,signedIn,handle}:Props
     }
   },[state,key]);
   function save(){
-    const data = Object.fromEntries([...new FormData(form.current!).entries()].filter(([name])=>["kind","body","title","desired_outcome","artifact_id"].includes(name)));
+    const data = Object.fromEntries([...new FormData(form.current!).entries()].filter(([name])=>["tags","kind","body","title","desired_outcome","artifact_id"].includes(name)));
     try {
       localStorage.setItem(key,JSON.stringify({time:Date.now(),data}));
       if(status.current) status.current.textContent="Draft saved on this browser. Restore within 24 hours.";
@@ -65,8 +65,10 @@ export function Composer({path,kind,selected,note,records,signedIn,handle}:Props
       <option value="">No registered artifact needed</option>
       {records.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}
     </select></label>
+    <p><a target="_blank" rel="noreferrer" href="/people">Find a contributor to mention ↗</a></p>
+    <label>Tags (up to five, comma separated)<input name="tags" maxLength={150} placeholder="so-101, lerobot, cameras"/></label>
     <label>Title<input name="title" required minLength={8} maxLength={180} placeholder="Why does my SO-101 wrist camera work but front fails?"/></label>
-    <label>Details (at least 40 characters)<textarea name="body" required minLength={40} maxLength={5000} rows={6}/></label>
+    <label>Details (at least 40 characters, use @handle to mention someone)<textarea name="body" required minLength={40} maxLength={5000} rows={6}/></label>
     <label>What would help? (at least 12 characters for reproduction and evidence requests)<textarea name="desired_outcome" maxLength={1000} rows={2}/></label>
     <p ref={status} role="status">Drafts stay on this browser. Discard before leaving a shared device.</p>
     <button type="button" onClick={()=>{form.current?.reset();setPreview(undefined);try{localStorage.removeItem(key);}catch{}if(status.current)status.current.textContent="Draft discarded.";}}>Discard draft</button>

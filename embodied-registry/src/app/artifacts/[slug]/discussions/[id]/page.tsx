@@ -1,5 +1,8 @@
 import { getFieldNote } from "@/lib/field-notes";
 import { EditorialUpdate } from "@/components/editorial-update";
+import {getServiceSupabaseClient} from "@/lib/supabase/server";
+import {Actions} from "@/components/participation";
+import {readDiagnostic} from "@/lib/diagnostic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -27,15 +30,39 @@ async function ThreadContent({slug,id}:{slug:string;id:string}) { const result =
   const publisher = one(result.thread.publisher as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null);
   const session = await getSessionClient(); const user = session ? (await session.auth.getUser()).data.user : null;
   const needsHandle=user && !(await session?.from("profiles").select("handle").eq("id",user.id).maybeSingle())?.data?.handle;
+  const db=getServiceSupabaseClient();
+  const posts=result.posts;
+  const [sub,votes]=await Promise.all([
+    user?db?.from("thread_preferences").select("following").eq("account_id",user.id).eq("thread_id",id).maybeSingle():null,
+    posts.length?db?.from("helpful_votes").select("post_id,account_id").in("post_id",posts.map(p=>p.id)):null
+  ]);
+  const joined=user&&(user.id===result.thread.author_id||posts.some(post=>post.author_id===user.id));
+  const following=sub?.data?.following??!!joined;
+  const accepted=posts.find(p=>p.id===result.thread.accepted_post_id);
+  let rerun="";
+  for (const line of result.thread.body.split("\n")){
+    if(line.startsWith("https://knownrobot.com/validator?")){
+      try{rerun="/validator?"+readDiagnostic(line);}catch{/* Only expose a validated, pinned comparison. */}
+      break;
+    }
+  }
   return <><SiteHeader /><main className="editorial-page evidence-page">
     <p className="eyebrow">{result.thread.kind.replaceAll("_", " ")} · {result.thread.status.replace("_", " ")}</p>
     <h1>{result.thread.title}</h1><p>{artifact ? <Link href={`/artifacts/${slug}?tab=discussions`}>← All {artifact.title} discussions</Link> : <Link href="/discussions">← All discussions</Link>}{note && <> · <Link href={"/field-notes/"+note.slug}>{note.title}</Link></>}</p>
     <article className="discussion-root"><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{result.thread.body}</p>{result.thread.desired_outcome ? <aside className="boundary-note"><strong>Desired outcome:</strong> {result.thread.desired_outcome}</aside> : null}<p>Started by {author?.handle ? <Link href={`/people/${author.handle}`}>{author.display_name || author.handle}</Link> : publisher?.display_name || publisher?.handle || "contributor"} on {new Date(result.thread.created_at).toLocaleString("en-US")}</p></article>
+    {rerun&&<Link className="primary-link" href={rerun}>Rerun this check →</Link>}
+    <p>{result.thread.tags?.map((tag:string)=><Link key={tag} href={"/discussions?tag="+encodeURIComponent(tag)}>#{tag} </Link>)}</p>
+    {user&&!needsHandle?<><Actions thread={id} following={following} report={user.id!==result.thread.author_id}/><Link href="/notifications#email">Choose email alerts</Link></>:<Link href={needsHandle?"/settings/profile?next="+encodeURIComponent(path):"/login?next="+encodeURIComponent(path)}>{needsHandle?"Complete profile":"Sign in"} to follow or report</Link>}
+    {accepted&&<aside className="boundary-note"><strong>Accepted by the question author</strong><p style={{overflowWrap:"anywhere"}}>{accepted.body}</p><a href={"#post-"+accepted.id}>See original reply</a><p>Acceptance is a community recommendation. Hardware results require separate evidence.</p></aside>}
     <EditorialUpdate id={id}/><section><h2>Public contributions</h2><ol className="discussion-posts">{result.posts.map(post => {
       const person = one(post.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null);
+      const helpful=(votes?.data||[]).filter(v=>v.post_id===post.id);
       return <li key={post.id} id={`post-${post.id}`} className={post.parent_id ? "nested-reply" : undefined}>
         {post.parent_id ? <p className="reply-context">Replying to <a href={`#post-${post.parent_id}`}>an earlier contribution</a></p> : null}
-        <p>{post.body}</p><p>— {person?.handle ? <Link href={`/people/${person.handle}`}>{person.display_name || person.handle}</Link> : "contributor"}, {new Date(post.created_at).toLocaleString("en-US")}</p>
+        {accepted?.id===post.id&&<strong>✓ Accepted answer</strong>}
+        <p style={{overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>{post.body}</p><p>— {person?.handle ? <Link href={`/people/${person.handle}`}>{person.display_name || person.handle}</Link> : "contributor"}, {new Date(post.created_at).toLocaleString("en-US")}</p>
+        {user&&!needsHandle&&post.author_id!==user.id&&post.body!=="[Removed by moderation]"?<><Actions thread={id} post={post.id} voted={helpful.some(v=>v.account_id===user.id)} count={helpful.length} accept={user.id===result.thread.author_id && accepted?.id!==post.id && result.thread.status!=="closed"}/>
+        {person?.handle && artifact && <Link href={"/messages?person="+person.handle}>Check shared work with @{person.handle}</Link>}</>:<small>{helpful.length} helpful votes</small>}
         {user && !needsHandle && result.thread.status !== "closed" ? <details><summary>Reply to this contribution</summary><DiscussionReplyForm threadId={id} parentId={post.id} /></details> : null}
       </li>;
     })}</ol>{!result.posts.length ? <ActionEmptyState compact title="Add the first useful response" description="Share a source, clarify the setup, or turn this question into a concrete next step for the artifact." actionHref={user && result.thread.status !== "closed" ? "#reply-to-discussion" : login} actionLabel={user && result.thread.status !== "closed" ? "Write a response" : "Sign in to respond"}/> : null}<div id="reply-to-discussion">{needsHandle ? <Link href={"/settings/profile?next="+encodeURIComponent(path+"#reply-to-discussion")}>Choose a public handle to reply</Link> : user && result.thread.status !== "closed" ? <DiscussionReplyForm threadId={id} /> : user ? <p>This discussion is closed.</p> : <p><Link href={login}>Sign in</Link> to reply.</p>}</div></section>

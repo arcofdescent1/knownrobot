@@ -30,7 +30,8 @@ export function DiscussionReplyForm({ threadId, parentId = "" }: { threadId: str
   const [state, action, pending] = useActionState(replyToDiscussion, initialCommunityState);
   return <form action={action} className="identity-form compact-form" data-analytics-event="discussion_reply">
     <input type="hidden" name="thread_id" value={threadId} /><input type="hidden" name="parent_id" value={parentId} />
-    <label>{parentId ? "Reply to this contribution" : "Add a public contribution"}<textarea name="body" required minLength={10} maxLength={5000} rows={5} /></label>
+    <label>{parentId ? "Reply to this contribution" : "Add a public contribution (mention someone with @handle)"}<textarea name="body" required minLength={10} maxLength={5000} rows={5} /></label>
+    <a href="/people" target="_blank" rel="noreferrer">Find a contributor to mention ↗</a>
     <Submit pending={pending} label="Publish reply" /><Result state={state} />
   </form>;
 }
@@ -48,8 +49,8 @@ export function DiscussionStatusForm({ threadId, current }: { threadId: string; 
 export function MessageRequestForm({ artifactId = "", recipientHandle = "" }: { artifactId?: string; recipientHandle?: string }) {
   const [state, action, pending] = useActionState(requestConversation, initialCommunityState);
   return <form action={action} className="identity-form" data-analytics-event="message_request_start">
-    <label>Contributor handle<input name="recipient_handle" required defaultValue={recipientHandle} pattern="[a-z0-9][a-z0-9-]{2,38}" /></label>
-    <label>Shared artifact ID<input name="artifact_id" required defaultValue={artifactId} /></label>
+    <label>Contributor handle<input name="recipient_handle" readOnly required defaultValue={recipientHandle} pattern="[a-z0-9][a-z0-9-]{2,38}" /></label>
+    <input type="hidden" name="artifact_id" value={artifactId}/>
     <label>Coordination request<textarea name="note" required minLength={20} maxLength={500} rows={4} /></label>
     <p>Both accounts must already have public activity on this artifact. Requests cannot contain links and are limited to three per day.</p>
     <Submit pending={pending} label="Request private conversation" /><Result state={state} />
