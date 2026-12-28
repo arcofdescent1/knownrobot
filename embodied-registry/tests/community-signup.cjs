@@ -5,7 +5,8 @@ const {chromium}=require("playwright-core");
 const assert=require("node:assert/strict");
 const listen=server=>new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve("http://127.0.0.1:"+server.address().port)));
 const user={id:crypto.randomUUID(),email:"test@example.invalid",aud:"authenticated",identities:[{}]};
-let profile,thread;
+let profile,thread,conversation;
+const artifact={id:crypto.randomUUID(),slug:"test",title:"Fixture arm"},messages=[];
 const helper={id:crypto.randomUUID(),email:"helper@example.invalid",handle:"robot-helper",display_name:"Helper",email_confirmed_at:new Date().toISOString(),aud:"authenticated"};
 const posts=[],votes=[],prefs=[],notices=[];
 
@@ -50,13 +51,24 @@ const api=http.createServer(async(req,res)=>{
  }
  if(path==="/rest/v1/profiles"){
    if(req.method==="POST")profile=JSON.parse(body);
-   value=args.get("id")==="eq."+helper.id?[helper]:profile?[profile]:[];
+   value=args.get("handle")==="eq."+helper.handle||args.get("id")==="eq."+helper.id?[helper]:profile?[profile]:[];
  }
  if(path==="/rest/v1/discussion_threads"){
    if(req.method==="POST"){
      thread={...JSON.parse(body),id:crypto.randomUUID(),profiles:profile,artifacts:null,status:"open",created_at:new Date().toISOString()};
      value=thread;
    }else value=thread?(single?thread:[thread]):[];
+ }
+ if(path==="/rest/v1/artifacts")value=[artifact];
+ if(path==="/rest/v1/rpc/shared_contributors")value=payload.viewer===user.id?[{handle:helper.handle,title:artifact.title,artifact_id:artifact.id}]:[];
+ if(path==="/rest/v1/message_conversations"){
+   if(req.method==="POST")conversation={...payload,id:crypto.randomUUID(),status:"pending",requester:profile,recipient:helper,artifacts:artifact,updated_at:new Date().toISOString()};
+   if(req.method==="PATCH")Object.assign(conversation,payload);
+   value=single?conversation:conversation?[conversation]:[];
+ }
+ if(path==="/rest/v1/direct_messages"){
+   if(req.method==="POST")messages.push({...payload,id:crypto.randomUUID(),created_at:new Date().toISOString()});
+   value=single?messages.at(-1):messages;
  }
  res.setHeader("Content-Type","application/json");
  res.end(JSON.stringify(value));
@@ -139,6 +151,21 @@ const api=http.createServer(async(req,res)=>{
   await p.getByText("Reply published.").waitFor();
   assert.equal(notices.length,before);
   console.log("PASS two-account follow, reply, author-only acceptance, helpful vote and mute");
+  await p.goto(host+"/messages?person=robot-helper");
+  await p.getByText("@robot-helper · Fixture arm").click();
+  await p.locator("textarea[name=note]").fill("Can we compare the reset observations for this arm together?");
+  await click(p,"Request private conversation");
+  await p.getByText("Waiting for recipient approval.").waitFor();
+  assert.equal(await p.locator("textarea[name=body]").count(),0);
+  await second.goto(host+"/messages");
+  await click(second,"Accept");
+  await second.locator("textarea[name=body]").fill("Yes, compare the reset frames first.");
+  await click(second,"Send message");
+  await second.getByText("Yes, compare the reset frames first.").waitFor();
+  await p.reload();
+  await p.getByText("Yes, compare the reset frames first.").waitFor();
+  assert.equal(messages.length,2);
+  console.log("PASS shared work, private request, recipient approval and private reply");
  }catch(e){console.log(p.url(),(await p.locator("body").innerText().catch(()=>"")).slice(-380));throw e}
  finally{await browser.close();server.close();api.close();await app.close()}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
