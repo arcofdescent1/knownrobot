@@ -8,6 +8,6 @@ export async function POST(_:Request,{params}:{params:Promise<{id:string}>}){
  if(!z.uuid().safeParse(id).success)return new Response(null,{status:400});
  const db=getServiceSupabaseClient();
  if(!db)return new Response(null,{status:503});
- const {error}=await db.from("community_preferences").update({answers:false,replies:false,mentions:false,messages:false}).eq("unsubscribe_id",id);
+ const {error}=await db.from("community_preferences").update({answers:false,replies:false,mentions:false,messages:false,revisions:false}).eq("unsubscribe_id",id);
  return error?new Response(null,{status:503}):new Response("Community emails are turned off for this subscription.");
 }

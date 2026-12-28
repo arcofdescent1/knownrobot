@@ -55,7 +55,7 @@ export async function participate(_:string,form:FormData):Promise<string>{
 export async function preferences(_:string,form:FormData){
  const {db,id}=await member();
  const enabled=(key:string)=>form.get(key)==="on";
- const {error}=await db.from("community_preferences").upsert({account_id:id,replies:enabled("replies"),mentions:enabled("mentions"),answers:enabled("answers"),messages:enabled("messages")});
+ const {error}=await db.from("community_preferences").upsert({account_id:id,replies:enabled("replies"),mentions:enabled("mentions"),answers:enabled("answers"),messages:enabled("messages"),revisions:enabled("revisions")});
  if(error)return "Could not save preferences.";
  revalidatePath("/notifications");
  return "Email preferences saved.";

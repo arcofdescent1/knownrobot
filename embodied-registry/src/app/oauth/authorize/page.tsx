@@ -15,7 +15,7 @@ async function decide(query:string,form:FormData){
    if(scopes.includes("evidence:draft")&&!scopes.includes("checks:read"))scopes.splice(scopes.indexOf("evidence:draft"),1);
    if(!scopes.length){destination.searchParams.set("error","access_denied");redirect(destination.href)}
    const code=generate();
-   const {error}=await db().from("mcp_grants").insert({account_id:user.id,scopes,label:"Local OAuth · "+destination.host,digest:digest(code),challenge:parsed.challenge,client:clientId(parsed.callback),callback:parsed.callback,expires:expiry(180)});
+   const {error}=await db().from("mcp_grants").insert({account_id:user.id,scopes,label:(destination.protocol==="https:"?"Hosted OAuth · ":"Local OAuth · ")+destination.host,digest:digest(code),challenge:parsed.challenge,client:clientId(parsed.callback),callback:parsed.callback,expires:expiry(180)});
    if(error)throw Error("Unable to authorize client.");
    destination.searchParams.set("code",code);
  }else destination.searchParams.set("error","access_denied");
@@ -25,10 +25,10 @@ export default async function Authorize({searchParams}:{searchParams:Promise<Rec
  const q=new URLSearchParams();
  for(const [k,v] of Object.entries(await searchParams))for(const item of Array.isArray(v)?v:[v])q.append(k,item);
  const request=authorization(q);
- if(!request)return <main className="app-page"><h1>Invalid authorization request</h1><p>Restart sign-in from a supported local MCP client.</p></main>;
+ if(!request)return <main className="app-page"><h1>Invalid authorization request</h1><p>Restart sign-in from a supported MCP client.</p></main>;
  const {user}=await requireIdentity("/oauth/authorize?"+q);
- return <main className="app-page"><h1>Connect a local MCP client</h1>
- <p>Signed in as {user.email}. Only continue if you started this connection on this device. The app identity is unverified.</p>
+ return <main className="app-page"><h1>Connect an MCP client</h1>
+ <p>Signed in as {user.email}. Only continue if you started this connection. Check the destination below before sharing access.</p>
  <p>Callback <code>{request.callback}</code></p>
  <form className="identity-form" action={decide.bind(null,q.toString())}>
  <p>Choose access for 24 hours. Publishing always requires a separate browser review. Drafts also require reading saved checks. Choosing nothing denies access.</p>

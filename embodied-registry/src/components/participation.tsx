@@ -17,7 +17,7 @@ export function EmailSettings({values}:{values:Record<string,boolean>}){
  const [message,submit,pending]=useActionState(preferences,"");
  return <section id="email"><h2>Community emails</h2><p>Choose what reaches your inbox. Private message text stays on KnownRobot.</p>
  <form className="identity-form" action={submit}>
- {Object.entries({replies:"Replies to discussions I follow or join",mentions:"Mentions of my handle",answers:"Accepted answers",messages:"Conversation requests and messages"}).map(([key,label])=>
+ {Object.entries({replies:"Replies to discussions I follow or join",mentions:"Mentions of my handle",answers:"Accepted answers",messages:"Conversation requests and messages",revisions:"New revisions of repositories I watch (checked daily)"}).map(([key,label])=>
  <label key={key} className="checkbox-label"><input type="checkbox" name={key} defaultChecked={!!values[key]}/>{label}</label>)}
  <button disabled={pending}>Save email preferences</button><p role="status">{message}</p></form></section>
 }

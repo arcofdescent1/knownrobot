@@ -1,7 +1,7 @@
 import "server-only";
 import {getServiceSupabaseClient} from "@/lib/supabase/server";
 const site="https://knownrobot.com";
-const topics={messages:"Private coordination update",mentions:"You were mentioned",answers:"An answer was accepted",replies:"New discussion reply"};
+const topics={revisions:"Watched repository updated",messages:"Private coordination update",mentions:"You were mentioned",answers:"An answer was accepted",replies:"New discussion reply"};
 export async function deliverCommunityMail(){
  const key=process.env.RESEND_API_KEY;
  const db=getServiceSupabaseClient();
@@ -12,7 +12,8 @@ export async function deliverCommunityMail(){
   const mark=async(state:string)=>{await db.from("community_mail").update({state}).eq("notice_id",job.notice_id)};
   const {data:n,error:err}=await db.from("notifications").select("recipient_id,actor_id,href,resource_key").eq("id",job.notice_id).maybeSingle();
   if(err)continue;
-  if(!n || !/^\/(messages|artifacts|discussions)\//.test(n.href)){await mark("skipped");continue}
+  const revision=job.category==="revisions";
+  if(!n || (revision?n.href!=="/notifications":!/^\/(messages|artifacts|discussions)\//.test(n.href))){await mark("skipped");continue}
   const pref=await db.from("community_preferences").select("*").eq("account_id",n.recipient_id).maybeSingle();
   if(pref.error)continue;
   if(!pref.data?.[job.category]){await mark("skipped");continue}
@@ -21,7 +22,15 @@ export async function deliverCommunityMail(){
    if(blocks.error)continue;
    if(blocks.data?.length){await mark("skipped");continue}
   }
-  if(!n.href.startsWith("/messages/")){
+  let detail="";
+  if(revision){
+    const match=/^revision:([0-9a-f-]{36}):([0-9a-f]{40,64})$/.exec(n.resource_key);
+    if(!match){await mark("skipped");continue}
+    const watch=await db.from("repository_watches").select("source_url,head").eq("account_id",n.recipient_id).eq("id",match[1]).eq("head",match[2]).eq("unread",true).maybeSingle();
+    if(watch.error)continue;
+    if(!watch.data){await mark("skipped");continue}
+    detail="\n\n"+watch.data.source_url+"\nNew revision "+watch.data.head;
+  }else if(!n.href.startsWith("/messages/")){
     const sub=await db.from("thread_preferences").select("following").eq("account_id",n.recipient_id).eq("thread_id",n.href.split("/").pop()).maybeSingle();
     if(sub.error)continue;
     if(sub.data?.following===false){await mark("skipped");continue}
@@ -34,7 +43,7 @@ export async function deliverCommunityMail(){
   const response=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(5000),
     headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"notice-"+job.notice_id},
     body:JSON.stringify({from:"Known Robot <notifications@knownrobot.com>",to:[user.email],subject:subject+" · Known Robot",
-      text:subject+"\n\nOpen the update on KnownRobot\n"+site+n.href+"\n\nYou requested community notifications. Manage them at "+site+"/notifications or unsubscribe at "+unsubscribe,
+      text:subject+detail+"\n\nOpen the update on KnownRobot\n"+site+n.href+"\n\nYou requested community notifications. Manage them at "+site+"/notifications or unsubscribe at "+unsubscribe,
       headers:{"List-Unsubscribe":"<"+unsubscribe+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})}).catch(()=>null);
   if(response?.ok)await mark("sent");
   await new Promise(resolve=>setTimeout(resolve,600));

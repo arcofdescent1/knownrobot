@@ -32,12 +32,20 @@ export async function authenticate(header:string){
 export function selected(form:FormData){
  return scopes.filter(s=>form.getAll("permission").includes(s));
 }
+const hosted=new Set([
+ "https://chatgpt.com/connector_platform_oauth_redirect",
+ "https://claude.ai/api/mcp/auth_callback",
+ "https://claude.com/api/mcp/auth_callback",
+ ... (process.env.MCP_HOSTED_CALLBACKS||"").split(",").map(x=>x.trim()).filter(x=>/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_/-]+$/.test(x)&&URL.canParse(x)&&new URL(x).href===x)
+]);
 export function acceptableCallback(s:string){
+ if(hosted.has(s))return true;
  return /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):[1-9]\d{0,4}\/[a-zA-Z0-9_/-]*$/.test(s)&&URL.canParse(s)&&Number(new URL(s).port)>=1024;
 }
 export function clientId(callback:string){
  // Public native clients. Bind the callback path and host, allowing ephemeral ports.
  const url=new URL(callback);
+ if(hosted.has(callback))return "kr_hosted_"+digest(callback);
  return "kr_local_"+digest(url.hostname+url.pathname);
 }
 export function authorization(q:URLSearchParams){
