@@ -27,6 +27,7 @@ const accountItems: NavigationItem[] = [
   { href: "/notifications", label: "Notifications" },
   { href: "/contributions", label: "Contributions" },
   { href: "/organizations", label: "Organizations" },
+  { href: "/settings/mcp", label: "MCP access" },
   { href: "/settings/profile", label: "Profile" },
   { href: "/settings/account", label: "Account" },
   { href: "/settings/security", label: "Security" },

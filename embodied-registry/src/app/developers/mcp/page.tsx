@@ -24,7 +24,7 @@ export default function Docs(){
  <h1>KnownRobot MCP server</h1>
  <p>Give your assistant read-only access to the public robotics catalog, evidence and metadata inspectors. No account or API key required.</p>
  <code>https://knownrobot.com/mcp</code></header>
- <p><a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.arcofdescent1%2Fknownrobot/versions/latest">Official MCP Registry entry</a> · <a href="#install">Installation</a> · <a href="#workflows">Workflows</a></p>
+ <p><a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.arcofdescent1%2Fknownrobot/versions/latest">Official MCP Registry entry</a> · <a href="#install">Installation</a> · <a href="#account">Private tools</a> · <a href="#workflows">Workflows</a></p>
  <McpDemo tools={tools}/>
  <h2 id="install">Connect a client</h2>
  <h3>Codex</h3><p>Run these commands in your terminal, then start a new session and check the available tools. <a href="https://developers.openai.com/codex/mcp/">Codex MCP guide</a></p>
@@ -34,6 +34,15 @@ export default function Docs(){
  <h3>VS Code</h3><p>Merge this entry into .vscode/mcp.json, keeping existing servers. Review the URL before trusting it, start the server and select its tools in chat. <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">Configuration reference</a></p>
  <pre style={wrap}>{JSON.stringify({servers:{knownrobot:{type:"http",url:"https://knownrobot.com/mcp"}}},null,2)}</pre>
  <p>Test any connection by asking for search_artifacts with query PushT. Expect links to public records. If only an HTML guide opens, configure a remote HTTP server in the client and use the endpoint ending in /mcp.</p>
+ <h2 id="account">Connect your account</h2>
+ <p>The public endpoint stays read-only. For private tools add a second Streamable HTTP server at <code>https://knownrobot.com/mcp/account</code>. The available tools follow your permissions.</p>
+ <p>Local OAuth clients can register a single loopback HTTP callback on a high port. Use the authorization code flow with S256 PKCE, state and the account endpoint as the resource. Review the callback and permissions in your signed-in browser. Reconnect after 24 hours. Hosted callbacks and refresh tokens are unsupported.</p>
+ <p>For clients supporting bearer headers, create a scoped 30-day token in <Link href="/settings/mcp">MCP access</Link>. Save it once in your client’s secret store and send it as an Authorization bearer header. Never put tokens in prompts or URLs. Revoke connections in the same settings.</p>
+ <ol>
+ <li>Run check_compatibility. Use save_check with the same two URLs and both full commit hashes. This repeats the metadata inspection at those commits. Use list_saved_checks and get_saved_check with the saved ID to revisit <Link href="/validator/checks">your checks</Link>.</li>
+ <li>Call watch_repository with a public url and optionally a starting revision. The daily poll compares GitHub’s default branch or Hugging Face main with your baseline. Read <Link href="/notifications">in-app alerts</Link> with get_updates. Set unread_only to false to include unchanged subscriptions. Use acknowledge_revision with the watch id and current head, or unwatch_repository with the id to stop. No email is sent by these tools.</li>
+ <li>Grant read checks and draft evidence. Call draft_evidence with check_id and an observation. Open the private review link, check the pinned report and contributor note, then discard it or approve publication under your public handle. Approval creates a labeled discussion. It does not certify performance. No MCP tool can approve publication.</li>
+ </ol>
  <h2 id="workflows">Example workflows</h2>
  <h3>Trace a checkpoint</h3><blockquote>Search artifacts for SmolVLA, open a returned slug with get_artifact and cite the revision URL. Search evidence for the same repository. Explain whether the records describe the same commit.</blockquote>
  <h3>Investigate a missing view</h3><blockquote>Inspect my public policy and dataset URLs separately. Compare camera keys and dimensions. Identify which views need a decoded frame to confirm their meaning. Ask me for missing URLs or revisions before starting.</blockquote>
