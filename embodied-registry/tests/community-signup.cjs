@@ -9,6 +9,7 @@ let profile,thread,conversation;
 const artifact={id:crypto.randomUUID(),slug:"test",title:"Fixture arm"},messages=[];
 const helper={id:crypto.randomUUID(),email:"helper@example.invalid",handle:"robot-helper",display_name:"Helper",email_confirmed_at:new Date().toISOString(),aud:"authenticated"};
 const attribution=[];
+const grants=[],draftId=crypto.randomUUID(),published=[];
 const posts=[],votes=[],prefs=[],notices=[];
 
 const api=http.createServer(async(req,res)=>{
@@ -26,6 +27,12 @@ const api=http.createServer(async(req,res)=>{
  const payload=body?JSON.parse(body):{};
  const args=new URL(req.url,"http://localhost").searchParams;
  const single=req.headers.accept?.includes("object+json");
+ if(path==="/rest/v1/mcp_grants"){
+  if(req.method==="POST")grants.push({...payload,id:crypto.randomUUID()});
+  value=req.method==="DELETE"?grants.splice(0,1):grants;
+ }
+ if(path==="/rest/v1/mcp_drafts")value=[{id:draftId,title:"Test private draft",body:"Metadata only"}];
+ if(path==="/rest/v1/rpc/publish_mcp_draft"){published.push(payload);value=thread.id;}
  if(path==="/rest/v1/rpc/mcp_adoption")value={observed:4,repeat:2,tools:[
    {segment:"client",tool:"search_evidence",calls:10,errors:1,days:3,avg_ms:150},
    {segment:"qa",tool:"inspect_policy",calls:2,errors:2,days:1,avg_ms:10}
@@ -193,6 +200,33 @@ const api=http.createServer(async(req,res)=>{
   assert.match(report,/2 calls · 2 failures · 0.0% success/);
   assert.match(report,/github · 0 setup · 3 discussion/);
   console.log("PASS operator MCP adoption, referral totals, QA isolation and non-operator redirect");
+  await p.goto(host+"/settings/mcp?draft="+draftId);
+  await p.locator("input[name=label]").fill("Test connection");
+  await p.locator("input[value='checks:read']").check();
+  await click(p,"Create 30-day token");
+  const token=await p.getByLabel("New MCP token").inputValue();
+  assert.match(token,/^kr_.{43}$/);
+  assert.equal(grants[0].digest,require("crypto").createHash("sha256").update(token).digest("hex"));
+  await click(p,"Hide token");
+  await click(p,"Revoke access");
+  await p.getByText("Access revoked.").waitFor();
+  assert.equal(grants.length,0);
+  await p.goto(host+"/settings/mcp?draft="+draftId);
+  await click(p,"Approve and publish discussion");
+  assert.equal(published.length,0);
+  await p.locator("input[name=reviewed]").check();
+  await click(p,"Approve and publish discussion");
+  await p.waitForURL(host+"/discussions/"+thread.id);
+  assert.deepEqual(published,[{owner_id:user.id,draft_id:draftId}]);
+  console.log("PASS token creation, revocation and explicit draft review");
+  const params=new URLSearchParams({client_id:"kr_local_"+require("crypto").createHash("sha256").update("127.0.0.1/callback").digest("hex"),redirect_uri:"http://127.0.0.1:49178/callback",state:"qa",code_challenge_method:"S256",code_challenge:"x".repeat(43),response_type:"code",resource:"https://knownrobot.com/mcp/account"});
+  await p.route("http://127.0.0.1:49178/**",r=>r.fulfill({body:"Done"}));
+  await p.goto(host+"/oauth/authorize?"+params);
+  await p.locator("input[value='checks:read']").check();
+  await click(p,"Allow selected access");
+  await p.waitForURL(u=>u.pathname==="/callback"&&u.searchParams.has("code"));
+  assert.deepEqual(grants[0].scopes,["checks:read"]);
+  console.log("PASS OAuth consent and callback");
  }catch(e){console.log(p.url(),(await p.locator("body").innerText().catch(()=>"")).slice(-380));throw e}
  finally{await browser.close();server.close();api.close();await app.close()}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
