@@ -434,3 +434,26 @@ test("a truncated feature list cannot prove a missing key",()=>{
   const data=exampleInput({features:Object.fromEntries(Array.from({length:55},(_,i)=>[String(i),{shape:[1]}]))},true);
   assert.equal(buildWebValidation(examplePolicy,data).comparison[0].status,"unknown");
 });
+
+test("troubleshooting resources resolve to the recorded policy and dataset pins",()=>{
+  const {troubleshooting,lookupExample}=require("../.test-build/src/lib/troubleshooting.js");
+  const catalog=require("../src/data/inspection-catalog.json");
+  assert.equal(troubleshooting.length,15);
+  assert.equal(new Set(troubleshooting.map(n=>n.slug)).size,15);
+  assert.equal(troubleshooting.filter(n=>n.label.startsWith("TESTED")).length,5);
+  for(const note of troubleshooting){
+    const href=new URL(note.primaryAction.href,"https://knownrobot.com");
+    const pair=lookupExample(href.searchParams.get("example"));
+    assert.equal(href.searchParams.get("mode"),"compare");
+    assert.equal(note.sources[0].href,pair.policy+"/blob/"+pair.pin+"/config.json");
+    assert.equal(note.sources[1].href,pair.dataset+"/blob/"+pair.revision+"/meta/info.json");
+    assert.ok(note.sections.at(-1).bullets.length>=3);
+  }
+  for(const r of catalog){
+    assert.match(r.pin,/^[a-f0-9]{40}$/);
+    assert.match(r.sha256,/^[a-f0-9]{64}$/);
+    assert.ok(troubleshooting.some(n=>n.related.some(link=>link.href==="/artifacts/"+r.slug)),r.slug);
+    const preset=lookupExample(r.slug);
+    assert.equal(preset.pin||preset.revision,r.pin);
+  }
+});

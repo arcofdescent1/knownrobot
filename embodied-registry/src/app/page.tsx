@@ -27,7 +27,7 @@ export default async function Home() {
     <section className="home-hero">
       <div className="home-hero-copy">
         <p className="kicker">OPEN ROBOT ARTIFACT NETWORK</p>
-        <h2>Explore the evidence</h2>
+        <h2>Explore the evidence</h2><p><Link href="/field-notes">Troubleshoot camera, action and dataset mismatches →</Link></p>
         <p className="home-deck">KnownRobot connects revision-pinned robot policies, datasets, software, hardware context, and published evidence—without turning upstream claims into conclusions.</p>
         <form className="home-search" action="/discover">
           <label><span className="sr-only">Search robot artifacts, guides and Field Notes</span><input name="q" minLength={2} maxLength={100} placeholder="Search SO-101 ACT, SmolVLA, PushT…" /></label>

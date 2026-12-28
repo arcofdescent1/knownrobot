@@ -1,3 +1,4 @@
+import { troubleshooting } from "./troubleshooting";
 export type FieldNote = {
   slug: string;
   number: string;
@@ -28,6 +29,7 @@ const actCompanion = {
 };
 
 export const fieldNotes: FieldNote[] = [
+  ...troubleshooting,
   {
     slug: "pusht-act-policy-dataset-feature-map",
     number: "11",

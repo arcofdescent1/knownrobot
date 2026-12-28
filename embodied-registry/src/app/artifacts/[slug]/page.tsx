@@ -1,3 +1,5 @@
+import catalog from "@/data/inspection-catalog.json";
+import { troubleshooting } from "@/lib/troubleshooting";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
@@ -74,6 +76,12 @@ export default async function ArtifactPage({ params, searchParams }: PageProps<"
       sameAs: dataset.source_url,
     }}/>}
     <ArtifactWorkspace artifact={result.artifact} tab={tab} userId={user?.id} following={following} canManage={canManage} canCorrect={canCorrect} teams={teams} collections={collections} publishedEvaluations={publishedEvaluations} claims={result.claims} revisions={result.revisions} contributions={result.contributions} attempts={result.attempts} relations={result.relations} placements={result.placements} threads={threads} />
+    {tab==="overview" && catalog.some(r=>r.slug===slug) && <section className="editorial-section">
+      <div><h2>Inspect this revision</h2>
+      <p><Link className="primary-link" href={"/validator?mode="+(dataset?"dataset":"policy")+"&example="+slug+"#web-validator-title"}>Open pinned {dataset?"dataset":"policy"} inspector →</Link></p>
+      {troubleshooting.filter(n=>n.related?.some(r=>r.href==="/artifacts/"+slug)).map(n=><p key={n.slug}><Link href={"/field-notes/"+n.slug}>{n.title} →</Link></p>)}
+      </div>
+    </section>}
     {slug === "huggingface-lerobot-pusht-image" && tab === "overview" && <section aria-labelledby="pusht-dataset-next">
       <h2 id="pusht-dataset-next">Use this dataset in a compatibility check</h2>
       <p><Link href="/lerobot-dataset-version-compatibility">Check which LeRobot loader reads this revision</Link> or <Link href="/collections/pusht-policy-and-dataset">compare its metadata with the ACT PushT checkpoint</Link>.</p>

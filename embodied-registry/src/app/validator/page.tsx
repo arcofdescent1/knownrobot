@@ -1,3 +1,4 @@
+import { lookupExample } from "@/lib/troubleshooting";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default async function ValidatorPage({ searchParams }: PageProps<"/valida
         </div>
       </section>
 
-      <WebValidator initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={String(mode)+String(example)} prefillPushT={example === "act-pusht"} />
+      <WebValidator preset={lookupExample(typeof example==="string"?example:"")} initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={String(mode)+String(example)} prefillPushT={example === "act-pusht"} />
 
       <section className="quickstart" aria-labelledby="validator-example">
         <div><h2 id="validator-example">Read the example result</h2></div>

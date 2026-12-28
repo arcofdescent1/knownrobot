@@ -16,12 +16,12 @@ const datasetPin = "7628202a2180972f291ba1bc6723834921e72c19";
 const modes = {policy:"Policy inspector", dataset:"Dataset inspector", compare:"Compatibility checker"};
 type Mode = keyof typeof modes;
 
-export function WebValidator({ prefillPushT = false,initialMode="policy" }: { prefillPushT?: boolean;initialMode?:Mode }) {
+export function WebValidator({ preset, prefillPushT = false,initialMode="policy" }: { preset?:{policy?:string;pin?:string;dataset?:string;revision?:string}; prefillPushT?: boolean;initialMode?:Mode }) {
   const [mode,setMode] = useState<Mode>(initialMode);
-  const [policy,setPolicy] = useState(prefillPushT ? pushTSource : "");
-  const [pin,setPin] = useState(prefillPushT ? pushTRevision : "");
-  const [dataset,setDataset] = useState(prefillPushT ? datasetSource : "");
-  const [revision,setRevision] = useState(prefillPushT ? datasetPin : "");
+  const [policy,setPolicy] = useState(preset?.policy ?? (prefillPushT ? pushTSource : ""));
+  const [pin,setPin] = useState(preset?.pin ?? (prefillPushT ? pushTRevision : ""));
+  const [dataset,setDataset] = useState(preset?.dataset ?? (prefillPushT ? datasetSource : ""));
+  const [revision,setRevision] = useState(preset?.revision ?? (prefillPushT ? datasetPin : ""));
   const [result, setResult] = useState<ValidationResponse | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
