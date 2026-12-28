@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.arcofdescent1/knownrobot",
+  "title": "KnownRobot",
+  "description": "Inspect LeRobot policies and datasets, compare pinned metadata and search public robotics evidence.",
+  "repository": {
+    "url": "https://github.com/arcofdescent1/knownrobot",
+    "source": "github",
+    "subfolder": "embodied-registry"
+  },
+  "version": "1.0.0",
+  "websiteUrl": "https://knownrobot.com/developers/mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://knownrobot.com/mcp"
+    }
+  ]
+}
