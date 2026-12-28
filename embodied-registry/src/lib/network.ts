@@ -121,7 +121,7 @@ export function edition(slot:number){
   return {topic:p.topic,note:p.note,asker:people[2*i+a],responder:people[2*i+1-a],question,answer,tip};
  });
 }
-export type Card=ReturnType<typeof edition>[number];
+export type Card=ReturnType<typeof edition>[number] & {model?:string;excerpt?:string};
 export function suggest(text:string,note:string|null,slot:number){
  // Reviewed responses for the three published editorial questions.
  const scenario=[

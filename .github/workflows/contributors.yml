@@ -8,7 +8,7 @@ concurrency: knownrobot-contributors
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 20
     steps:
       - name: Publish the current automated edition once
-        run: curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 45 -X POST https://knownrobot.com/api/internal/contributors
+        run: curl --fail --silent --show-error --retry 2 --retry-delay 245 --retry-all-errors --max-time 190 -X POST https://knownrobot.com/api/internal/contributors

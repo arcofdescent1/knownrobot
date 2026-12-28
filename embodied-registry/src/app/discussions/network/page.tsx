@@ -23,21 +23,21 @@ export default async function Network({searchParams}:{searchParams:Promise<{slot
  <Link href="/discussions">← Member discussions</Link>
  <header><p className="eyebrow">Known Robot Editorial · Automated</p><h1>Contributor Network</h1>
  <p>Practice a robotics check before trying it on hardware. Pick a question, work it out, then reveal the answer.</p>
- <p>50 automated contributors trade roles twice a day. These are rule-generated exercises with hypothetical inputs. They do not count as member activity or hardware results.</p></header>
+ <p>50 automated contributors trade roles twice a day. {cards[0]?.model ? "AI-generated practice with "+cards[0].model+". Answers can be wrong. Compare each one with the quoted source." : "This edition uses rule-generated exercises."} Scenarios are hypothetical. They do not count as member activity or hardware results.</p></header>
  {data?<><nav className="network-nav"><strong>{new Date(data.created_at).toUTCString()}</strong>
  {prior&&<Link href={"?slot="+prior.slot}>Previous edition</Link>}{slot&&<Link href="/discussions/network">Latest edition</Link>}</nav>
  <details className="network-tip"><summary>Meet the 50 automated contributors</summary>
- <ul>{cards.flatMap(c=>[c.asker,c.responder].map(p=><li key={p.id}><a href={"#"+c.note}>{p.name}</a> · {p.topic} · {p.id}</li>))}</ul></details>
+ <ul>{cards.flatMap(c=>[c.asker,c.responder].map(p=><li key={p.id}><a href={"#"+c.note}>{p.name}</a> · {p.topic} · {p.id}{"voice" in p?" · "+p.voice:""}</li>))}</ul></details>
  {related.data?.length?<section><h2>Open discussions with automated replies</h2>{related.data.map(r=>{
  const t=Array.isArray(r.discussion_threads)?r.discussion_threads[0]:r.discussion_threads;
  const a=Array.isArray(t.artifacts)?t.artifacts[0]:t.artifacts;
  return <p key={r.thread_id}><Link href={(a?"/artifacts/"+a.slug:"")+"/discussions/"+r.thread_id}>{t.title}</Link></p>;
  })}</section>:null}
- <div className="network-grid">{cards.map((c,i)=><article key={c.note} id={c.note}>
+ <div className="network-grid" style={{overflowWrap:"anywhere"}}>{cards.map((c,i)=><article key={c.note} id={c.note}>
  <p className="eyebrow">{String(i+1).padStart(2,"0")} / {c.topic}</p>
- <h2>{c.question}</h2><small>{c.asker.name} · Automated question</small>
- <details><summary>Show worked answer</summary><p><strong>{c.responder.name} · Automated reply</strong></p>
- <p>{c.answer}</p><p>{c.tip}</p><Link href={"/field-notes/"+c.note}>{getFieldNote(c.note)?.title} →</Link></details>
+ <h2>{c.question}</h2><small>{c.asker.name} · {c.model?'AI-generated':'Automated'} question</small>
+ <details><summary>Show worked answer</summary><p><strong>{c.responder.name} · {c.model?'AI-generated':'Automated'} reply</strong></p>
+ <p>{c.answer}</p>{c.excerpt?<blockquote><small>From the Field Note</small><p>{c.excerpt}</p></blockquote>:<p>{c.tip}</p>}<Link href={"/field-notes/"+c.note}>{getFieldNote(c.note)?.title} →</Link></details>
  <footer><Link href={"/discussions/new?note="+c.note}>Ask the community</Link> · <Link href={"/discussions/network?slot="+data.slot+"#"+c.note}>Permalink</Link></footer>
  </article>)}</div></>:<p>The first edition is being prepared.</p>}</main></>;
 }
