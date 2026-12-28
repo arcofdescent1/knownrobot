@@ -1,3 +1,4 @@
+import {sources as invitations} from "@/lib/outreach";
 import Link from "next/link";
 import {requireOperator} from "@/lib/operator-session";
 import {moderate} from "@/app/participation-actions";
@@ -5,8 +6,8 @@ import {SiteHeader} from "@/components/site-header";
 export const metadata={robots:{index:false}};
 export default async function Community(){
  const {service}=await requireOperator();
- const [metrics,reports,messages,returns,traffic]=await Promise.all([
- service.rpc("community_metrics"),
+ const [outreach,metrics,reports,messages,returns,traffic]=await Promise.all([
+ service.rpc("outreach_results"),service.rpc("community_metrics"),
  service.from("community_reports").select("id,reason,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
  service.from("message_reports").select("id,reason,status").eq("status","open").limit(100), service.rpc("contributor_returns"),
  service.from("traffic_counts").select("landing,channel,event,hits").gte("day",new Date(Date.now()-27*86400000).toISOString().slice(0,10)).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000)
@@ -22,6 +23,12 @@ export default async function Community(){
  return <><SiteHeader/><main className="app-page"><h1>Community health</h1>
  <p>Last 28 days. Questions, replies, votes and subscriptions exclude accounts on the measurement exclusion list. Active subscriptions and open reports are current totals. Response counts include recent questions still inside their first 48 hours.</p>
  <div className="kpi-grid">{Object.entries(metrics.data||{}).map(([name,n])=><article className="kpi-card" key={name}><strong>{String(n)}</strong><h3>{name}</h3></article>)}</div>
+ <h2>Which invitations brought contributors back?</h2>
+ <p>Since launch, by first voluntary answer on a published reply. Excludes listed internal accounts and removed replies. New means this was their first recorded public contribution. Returns count later UTC dates across contribution types. Fractions include only complete windows since that reply. A dash means nobody is eligible yet.</p>
+ {outreach.error?<p>Outreach data unavailable</p>:!outreach.data?.length?<p>No attributed contributors yet.</p>:outreach.data.map((row:Record<string,string|number>)=><article className="compact-card" key={row.channel}>
+ <h3>{invitations[row.channel as keyof typeof invitations]}</h3>
+ <p>Contributors {row.contributors} · New {row.newcomers} · Returned {row.returned}</p>
+ <p>7 days {Number(row.eligible7)?row.returned7+"/"+row.eligible7:"—"} · 28 days {Number(row.eligible28)?row.returned28+"/"+row.eligible28:"—"}</p></article>)}
  <h2>Where participants started</h2>
  <p>28 days of consented event counts by channel and landing page. Excludes tagged QA. Repeat actions and untagged internal activity may appear here. These are separate from account retention.</p>
  {traffic.error?"Traffic unavailable":!sources.size?"No contribution events recorded yet.":Array.from(sources,([source,c])=><article className="compact-card" key={source}><h3>{source}</h3><p>Call opened {c.open_checks_view||0} · Invitations followed {c.finding_invitation_open||0} · Draft saves {c.finding_draft_saved||0} · Reply attempts {c.discussion_reply||0} · Published {c.reply_published||0}</p></article>)}

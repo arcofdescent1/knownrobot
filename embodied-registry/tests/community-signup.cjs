@@ -8,6 +8,7 @@ const user={id:crypto.randomUUID(),email:"test@example.invalid",aud:"authenticat
 let profile,thread,conversation;
 const artifact={id:crypto.randomUUID(),slug:"test",title:"Fixture arm"},messages=[];
 const helper={id:crypto.randomUUID(),email:"helper@example.invalid",handle:"robot-helper",display_name:"Helper",email_confirmed_at:new Date().toISOString(),aud:"authenticated"};
+const attribution=[];
 const posts=[],votes=[],prefs=[],notices=[];
 
 const api=http.createServer(async(req,res)=>{
@@ -25,6 +26,7 @@ const api=http.createServer(async(req,res)=>{
  const payload=body?JSON.parse(body):{};
  const args=new URL(req.url,"http://localhost").searchParams;
  const single=req.headers.accept?.includes("object+json");
+ if(path==="/rest/v1/contributor_sources")attribution.push(payload);
  if(path==="/rest/v1/discussion_posts"){
    if(req.method==="POST"){
     value={...payload,id:crypto.randomUUID(),profiles:helper,created_at:new Date().toISOString()};
@@ -137,6 +139,7 @@ const api=http.createServer(async(req,res)=>{
   await second.getByText("Following this discussion.").waitFor();
   await second.getByText(/Draft restored. Review/).waitFor();
   assert.equal(await second.locator("#reply-to-discussion textarea").inputValue(),finding);
+  await second.locator("#reply-to-discussion select[name=invitation]").selectOption("space");
   await click(second,"Publish reply");
   await second.getByText("Reply published.").waitFor();
   assert.equal(await second.evaluate(id=>localStorage.getItem("kr.reply.v1:"+id),thread.id),null);
@@ -158,6 +161,7 @@ const api=http.createServer(async(req,res)=>{
   await click(p,"Publish reply");
   await p.getByText("Reply published.").waitFor();
   assert.equal(notices.length,before);
+  assert.deepEqual(attribution,[{account_id:helper.id,post_id:posts[0].id,source:"space"}]);
   console.log("PASS two-account follow, reply, author-only acceptance, helpful vote and mute");
   await p.goto(host+"/messages?person=robot-helper");
   await p.getByText("@robot-helper · Fixture arm").click();

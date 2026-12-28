@@ -1,9 +1,10 @@
 export const events = ["visit","page_view","web_validator_start","web_validator_success","web_validator_failure","signup_start","signup_verified","validator_first_saved","open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"] as const;
-export const channels = ["direct","google","bing","duckduckgo","github","huggingface","reddit","instagram","facebook","tiktok","referral","campaign","qa"] as const;
+export const channels = ["direct","google","bing","duckduckgo","github","huggingface","reddit","instagram","facebook","tiktok","referral","campaign","qa","hf_forum"] as const;
 export const pages = ["/","/validator","/discover","/discussions","/lerobot-dataset-version-compatibility","/robot-policy-compatibility","/signup","/field-notes","/collections","/assessments","/artifacts","other"] as const;
 
 export function channelFor(url: URL, referrer: string) {
   const tag = url.searchParams.get("utm_source")?.toLowerCase();
+  if (tag === "huggingface" && url.searchParams.get("utm_medium")==="forum") return "hf_forum";
   if (tag === "knownrobot_qa") return "qa";
   const ref = referrer ? new URL(referrer) : null;
   if (!tag && (!ref || ref.origin === url.origin)) return "direct";
@@ -27,7 +28,7 @@ export function recordTraffic(event: string) {
     if (verifying) localStorage.removeItem(pending);
     const prior = JSON.parse(carry || sessionStorage.getItem(key) || "null");
     const now = Date.now();
-    const fresh = !prior || now - prior.time >= 1800000 || (url.searchParams.get("utm_source") === "knownrobot_qa" && prior.channel !== "qa");
+    const fresh = (url.searchParams.get("utm_campaign")==="independent_checks_9" && prior?.channel!==channelFor(url,document.referrer)) || !prior || now - prior.time >= 1800000 || (url.searchParams.get("utm_source") === "knownrobot_qa" && prior.channel !== "qa");
     const landing = fresh ? pages.find(p => p === url.pathname) ??
       (/^\/field-notes\/[a-z0-9-]+$/.test(url.pathname) ? url.pathname : pages.find(p => url.pathname.startsWith(p + "/")) ?? "other") : prior.landing;
     const channel = fresh ? channelFor(url, document.referrer) : prior.channel;

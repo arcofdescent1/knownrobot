@@ -1,5 +1,6 @@
 "use server";
 import { getFieldNote } from "@/lib/field-notes";
+import {validSource} from "@/lib/outreach";
 import { revalidatePath } from "next/cache";
 import { requireIdentity } from "@/lib/supabase/session";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
@@ -71,6 +72,13 @@ export async function replyToDiscussion(_: CommunityState, form: FormData): Prom
     if((recent.count||0)>=30)return fail("Reply limit reached. Try again later.");
     const post = await service.from("discussion_posts").insert({ thread_id: parsed.data.thread_id, parent_id: parsed.data.parent_id || null, body: parsed.data.body, author_id: user.id }).select("id").single();
     if (post.error) throw post.error;
+    const source=form.get("invitation");
+    if(validSource(source)){
+      try{
+        const saved=await service.from("contributor_sources").insert({account_id:user.id,post_id:post.data.id,source});
+        if(saved.error&&saved.error.code!=="23505")console.warn("Invitation attribution unavailable");
+      }catch{console.warn("Invitation attribution unavailable")}
+    }
     await service.from("discussion_threads").update({ updated_at: new Date().toISOString() }).eq("id", parsed.data.thread_id);
     const participants = await service.from("discussion_posts").select("author_id").eq("thread_id", parsed.data.thread_id);
     const artifact = relation(thread.data.artifacts);

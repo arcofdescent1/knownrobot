@@ -1,5 +1,6 @@
 "use client";
 import {ReplyDraft} from "./reply-draft";
+import {sources} from "@/lib/outreach";
 import Link from "next/link";
 import {sendEvent} from "./analytics";
 import { useActionState,useEffect } from "react";
@@ -35,6 +36,9 @@ export function DiscussionReplyForm({ threadId, parentId = "" }: { threadId: str
     <input type="hidden" name="thread_id" value={threadId} /><input type="hidden" name="parent_id" value={parentId} />
     {parentId?<label>Reply to this contribution<textarea name="body" required minLength={10} maxLength={5000} rows={5}/></label>:<ReplyDraft ready threadId={threadId} done={state}/>}
     <a href="/people" target="_blank" rel="noreferrer">Find a contributor to mention ↗</a>
+    <label>Which invitation brought you here? (optional)
+    <select name="invitation" defaultValue=""><option value="">Prefer not to say</option>{Object.entries(sources).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label>
+    <small>Your first answer is stored privately with your account and reply to count contributors who return. Leave blank to skip.</small>
     <Submit pending={pending} label="Publish reply" /><Result state={state} />
     {state.ok&&<p><Link href="/contributions">Revisit your work</Link> · <Link href="/notifications#email">Choose reply alerts</Link> · <Link href="/discussions?view=unanswered">Help another contributor</Link></p>}
   </form>;
