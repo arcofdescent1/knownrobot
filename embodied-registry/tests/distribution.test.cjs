@@ -365,3 +365,25 @@ test("visit channels distinguish external sources and QA without storing URLs", 
   url.searchParams.set("utm_source","knownrobot_qa");
   assert.equal(channelFor(url, ""),"qa");
 });
+
+test("confirmation in a new tab resumes the landing and channel without another visit", () => {
+  const {recordTraffic} = require("../.test-build/src/lib/traffic.js");
+  const store = () => { const m = new Map(); return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)} };
+  const calls = [];
+  const saved = global.fetch;
+  try {
+    Object.assign(global,{sessionStorage:store(),localStorage:store(),document:{referrer:"https://github.com/"},
+      location:{href:"https://knownrobot.com/validator"},fetch:async (_,options)=>calls.push(JSON.parse(options.body))});
+    recordTraffic("page_view");
+    recordTraffic("signup_start");
+    global.sessionStorage=store();
+    global.location.href="https://knownrobot.com/validator/checks?verified_signup=1";
+    recordTraffic("page_view");
+    recordTraffic("signup_verified");
+    assert.equal(calls.filter(c=>c.event==="visit").length,1);
+    assert.deepEqual(calls.at(-1),{event:"signup_verified",landing:"/validator",channel:"github"});
+  } finally {
+    global.fetch=saved;
+    for(const key of ["sessionStorage","localStorage","location","document"]) delete global[key];
+  }
+});

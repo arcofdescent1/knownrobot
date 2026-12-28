@@ -20,13 +20,20 @@ export function recordTraffic(event: string) {
   try {
     const url = new URL(location.href);
     const key = "knownrobot.visit.v1";
-    const prior = JSON.parse(sessionStorage.getItem(key) || "null");
+    // Confirmation links usually open a second tab in the same browser.
+    const pending = "knownrobot.signup-visit.v1";
+    const verifying = url.searchParams.get("verified_signup") === "1";
+    const carry = verifying ? localStorage.getItem(pending) : null;
+    if (verifying) localStorage.removeItem(pending);
+    const prior = JSON.parse(carry || sessionStorage.getItem(key) || "null");
     const now = Date.now();
     const fresh = !prior || now - prior.time >= 1800000 || (url.searchParams.get("utm_source") === "knownrobot_qa" && prior.channel !== "qa");
     const landing = fresh ? pages.find(p => p === url.pathname) ??
       (/^\/field-notes\/[a-z0-9-]+$/.test(url.pathname) ? url.pathname : pages.find(p => url.pathname.startsWith(p + "/")) ?? "other") : prior.landing;
     const channel = fresh ? channelFor(url, document.referrer) : prior.channel;
-    sessionStorage.setItem(key, JSON.stringify({ time:now, landing, channel }));
+    const context = JSON.stringify({ time:now, landing, channel });
+    sessionStorage.setItem(key, context);
+    if (event === "signup_start") localStorage.setItem(pending, context);
     const count = (name:string) => void fetch("/api/traffic", {
       method:"POST", headers:{"Content-Type":"application/json"}, keepalive:true,
       credentials:"omit", referrerPolicy:"origin",
