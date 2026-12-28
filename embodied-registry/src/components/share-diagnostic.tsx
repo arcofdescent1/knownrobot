@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useState} from "react";
 import {diagnostic} from "@/lib/diagnostic";
 import type {WebValidationResult} from "@/lib/web-validator-contract";
@@ -6,7 +7,7 @@ import {sendEvent} from "./analytics";
 export function ShareDiagnostic({result}:{result:WebValidationResult}){
  const [message,setMessage]=useState("");
  let data;
- try {data=diagnostic(result);}catch{return <a href="/discussions/new">Ask a question</a>}
+ try {data=diagnostic(result);}catch{return <Link href="/discussions/new">Ask a question</Link>}
  const {body,title,rerun}=data;
  function ask(){
   try{

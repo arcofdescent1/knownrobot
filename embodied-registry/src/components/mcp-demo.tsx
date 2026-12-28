@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useState} from "react";
 import {sendEvent} from "./analytics";
 type Result={report?:{comparison?:Array<{key:string;status:string;reason:string}>;summary:{label:string};source:{revision:string}};results?:{title:string;url:string}[];title?:string};
@@ -50,6 +51,6 @@ export function McpDemo({tools}:{tools:readonly (readonly [string,string,object]
  {data.title&&<p>{data.title}</p>}
  <details><summary>Inspect JSON response</summary><pre style={{maxHeight:360,overflow:"auto",whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(data,null,2)}</pre></details>
  <p>These results cannot establish physical compatibility.</p>
- <a onClick={()=>sendEvent("mcp_contribute")} href="/discussions/new?kind=compatibility_question">Discuss a finding →</a></div>}
+ <Link onClick={()=>sendEvent("mcp_contribute")} href="/discussions/new?kind=compatibility_question">Discuss a finding →</Link></div>}
  <p><a href="#install" onClick={()=>sendEvent("mcp_setup")}>Connect your assistant ↓</a></p></section>
 }

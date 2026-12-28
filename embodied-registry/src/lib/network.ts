@@ -78,6 +78,34 @@ pair("Trial readiness","so-101-act-blocked-before-first-trial","Blocker Finder",
 `A team planned ${n} trials. It stopped ${m} during metadata review. How many could have reached execution?`,
 `At most ${n-m}. Require execution logs before counting attempts. The ${m} blocked cases describe readiness, not robot performance.`])
 ];
+// A second, conceptual prompt for each desk. The worked example demonstrates the check.
+const challenges=[
+ "Can a training window cross a reset if both episodes show the same scene?",
+ "Does the length of an action chunk tell you when the controller replans?",
+ "Why can a tensor have the right dimensions but the wrong pixels?",
+ "Can I infer decoded memory use from a video file’s size?",
+ "Would changing a camera key fix a disagreement between views?",
+ "How can I distinguish a missing camera from a dark scene?",
+ "Can I drop the last action column to make a loader accept the data?",
+ "Should my action and observation vectors always have equal widths?",
+ "Is the average demonstration length a safe sampling limit?",
+ "When a loader repeats the last frame, which targets count for loss?",
+ "Do different history lengths matter when the current image matches?",
+ "Is a confidence score another spatial coordinate?",
+ "Would a faster model fix stale feedback by itself?",
+ "Where should I look first when a conversion drops a frame?",
+ "Should a new loader work on every old checkpoint of the same model?",
+ "What happens to reported success when aborted runs disappear?",
+ "Is matching two camera frame indices enough to prove synchronization?",
+ "Can I infer open versus closed from a normalized gripper value?",
+ "Can train and validation contain different windows of the same episode?",
+ "How do I tell an occasional missing frame from a camera outage?",
+ "Can I reproduce an old result by downloading today’s default branch?",
+ "Why might normalized images look almost black on a second pass?",
+ "How many matching features are enough to promise a working rollout?",
+ "Can a device number stand in for a camera serial number?",
+ "Does a checkpoint that failed to load count as a failed rollout?"
+];
 export function roster(){
  return pairs.flatMap((p,i)=>p.names.map((name,j)=>({id:"kr-auto-"+String(i*2+j+1).padStart(2,"0"),name,topic:p.topic})));
 }
@@ -85,9 +113,12 @@ export function edition(slot:number){
  const people=roster();
  return pairs.map((p,i)=>{
   const k=(slot*137+i*47)%1260;
-  const [question,answer]=p.example(20+k%140,2+Math.floor(k/140));
+  const [exercise,solution]=p.example(20+k%140,2+Math.floor(k/140));
   const a=(slot+i)%2;
-  return {topic:p.topic,note:p.note,asker:people[2*i+a],responder:people[2*i+1-a],question,answer,tip:p.tip};
+  const question=a?exercise:challenges[i]+" "+exercise;
+  const answer=a?solution:p.tip;
+  const tip=a?p.tip:"Worked example · "+solution;
+  return {topic:p.topic,note:p.note,asker:people[2*i+a],responder:people[2*i+1-a],question,answer,tip};
  });
 }
 export type Card=ReturnType<typeof edition>[number];

@@ -6,12 +6,12 @@ import {moderate} from "@/app/participation-actions";
 import {SiteHeader} from "@/components/site-header";
 export const metadata={robots:{index:false}};
 export default async function Community(){
- const {service}=await requireOperator();
+ const {service,reportStart}=await requireOperator();
  const [outreach,metrics,reports,messages,returns,traffic]=await Promise.all([
  service.rpc("outreach_results"),service.rpc("community_metrics"),
  service.from("community_reports").select("id,reason,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
  service.from("message_reports").select("id,reason,status").eq("status","open").limit(100), service.rpc("contributor_returns"),
- service.from("traffic_counts").select("landing,channel,event,hits").gte("day",new Date(Date.now()-27*86400000).toISOString().slice(0,10)).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000)
+ service.from("traffic_counts").select("landing,channel,event,hits").gte("day",reportStart).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000)
  ]);
  if(metrics.error||reports.error||messages.error)throw Error("Community data unavailable");
  const sources=new Map<string,Record<string,number>>();

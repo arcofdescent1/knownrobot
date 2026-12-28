@@ -1,20 +1,26 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
 import {sendEvent} from "./analytics";
 export function ReplyDraft({threadId,path,ready,needsHandle,done}:{threadId:string;path?:string;ready:boolean;needsHandle?:boolean;done?:{ok:boolean}}){
  const key="kr.reply.v1:"+threadId;
  const [text,setText]=useState("");
  const [notice,setNotice]=useState("");
+ const edited=useRef(false);
  useEffect(()=>{
+  let active=true;
+  queueMicrotask(()=>{
+  if(!active)return;
   try{
    if(done?.ok){localStorage.removeItem(key);setText("");setNotice("");return}
-   if(done?.ok===false&&text)return;
+   if(edited.current)return;
    const draft=JSON.parse(localStorage.getItem(key)||"null");
    if(draft&&Date.now()-draft.time<86400000&&typeof draft.text==="string"){
     setText(draft.text);setNotice("Draft restored. Review before publishing.");
    }else localStorage.removeItem(key);
   }catch{setNotice("Device storage unavailable. Copy your text before leaving.")}
+  });
+  return ()=>{active=false};
  },[key,done]);
  const next=encodeURIComponent(path+"#reply-to-discussion");
  function save(){
@@ -26,7 +32,7 @@ export function ReplyDraft({threadId,path,ready,needsHandle,done}:{threadId:stri
  }
  return <>
  <label>Add a public contribution (mention someone with @handle)
- <textarea name="body" required minLength={10} maxLength={5000} rows={6} value={text} onChange={e=>setText(e.target.value)}
+ <textarea name="body" required minLength={10} maxLength={5000} rows={6} value={text} onChange={e=>{edited.current=true;setText(e.target.value)}}
  placeholder={"Source and commit:\nWhat I compared:\nWhat I observed:\nWhat remains unknown:"}/></label>
  <p>Remove secrets and personal details. Save only on a trusted device. Saved drafts can be read by anyone using this browser.</p>
  <button type="button" disabled={!text.trim()} onClick={save}>Save draft on this device</button>

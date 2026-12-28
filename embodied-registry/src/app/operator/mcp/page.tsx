@@ -5,10 +5,10 @@ export const metadata={robots:{index:false}};
 export const dynamic="force-dynamic";
 type Row={segment:string;tool:string;calls:number;days:number;errors:number;avg_ms:number};
 export default async function Adoption(){
- const {service}=await requireOperator();
+ const {service,reportStart}=await requireOperator();
  const [report,refs]=await Promise.all([
    service.rpc("mcp_adoption"),
-   service.from("traffic_counts").select("channel,event,hits").gte("day",new Date(Date.now()-27*86400000).toISOString().slice(0,10)).neq("channel","qa").in("event",["mcp_setup","mcp_contribute"])
+   service.from("traffic_counts").select("channel,event,hits").gte("day",reportStart).neq("channel","qa").in("event",["mcp_setup","mcp_contribute"])
  ]);
  const rows:Row[]=report.data?.tools||[];
  const channels=new Map<string,{setup:number;contribute:number}>();

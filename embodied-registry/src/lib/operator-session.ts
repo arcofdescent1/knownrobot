@@ -9,5 +9,5 @@ export async function requireOperator(){
   if(!user.email||!allowed.includes(user.email.toLowerCase()))redirect("/dashboard");
   const service=getServiceSupabaseClient();
   if(!service)throw new Error("Operator service unavailable.");
-  return{user,service};
+  return{user,service,reportStart:new Date(Date.now()-27*86400000).toISOString().slice(0,10)};
 }
