@@ -16,5 +16,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     {query.oauth === "unavailable" ? <p className="form-error" role="alert">GitHub login is not available. Use email and password.</p> : null}
     {query.error === "callback" ? <p className="form-error" role="alert">That sign-in link is invalid or expired. Try again.</p> : null}
     <AuthForm action={signInWithPassword} label="Log in"><input type="hidden" name="next" value={next}/><label htmlFor="email">Email<input id="email" name="email" type="email" autoComplete="email" required maxLength={254} /></label><label htmlFor="login-password">Password<input id="login-password" name="password" type="password" autoComplete="current-password" required maxLength={128} /></label><div className="auth-row auth-row-end"><Link href="/forgot-password">Forgot password?</Link></div></AuthForm>
+    <p><Link href={`/verify-email?next=${encodeURIComponent(next)}`}>Enter a signup code from email</Link></p>
   </AuthShell>;
 }

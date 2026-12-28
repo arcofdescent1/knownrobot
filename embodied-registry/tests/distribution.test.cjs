@@ -387,3 +387,12 @@ test("confirmation in a new tab resumes the landing and channel without another 
     for(const key of ["sessionStorage","localStorage","location","document"]) delete global[key];
   }
 });
+
+test("email signup offers code confirmation with the pending return path", () => {
+  const actions = readFileSync("src/app/auth-actions.ts","utf8");
+  const page = readFileSync("src/app/verify-email/page.tsx","utf8");
+  assert.match(actions,/redirect\("\/verify-email\?next="/);
+  assert.match(actions,/verifyOtp\(\{type:"signup"/);
+  assert.match(page,/autoComplete="one-time-code"/);
+  assert.match(page,/name="next"/);
+});
