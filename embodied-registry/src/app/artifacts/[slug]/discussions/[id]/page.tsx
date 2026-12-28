@@ -1,3 +1,4 @@
+import {NetworkResponse} from "@/components/network-response";
 import {ReplyDraft} from "@/components/reply-draft";
 import { getFieldNote } from "@/lib/field-notes";
 import { EditorialUpdate } from "@/components/editorial-update";
@@ -55,7 +56,7 @@ async function ThreadContent({slug,id}:{slug:string;id:string}) { const result =
     <p>{result.thread.tags?.map((tag:string)=><Link key={tag} href={"/discussions?tag="+encodeURIComponent(tag)}>#{tag} </Link>)}</p>
     {user&&!needsHandle?<><Actions thread={id} following={following} report={user.id!==result.thread.author_id}/><Link href="/notifications#email">Choose email alerts</Link></>:<Link href={needsHandle?"/settings/profile?next="+encodeURIComponent(path):"/login?next="+encodeURIComponent(path)}>{needsHandle?"Complete profile":"Sign in"} to follow or report</Link>}
     {accepted&&<aside className="boundary-note"><strong>Accepted by the question author</strong><p style={{overflowWrap:"anywhere"}}>{accepted.body}</p><a href={"#post-"+accepted.id}>See original reply</a><p>Acceptance is a community recommendation. Hardware results require separate evidence.</p></aside>}
-    <EditorialUpdate id={id}/><section><h2>Public contributions</h2><ol className="discussion-posts">{result.posts.map(post => {
+    <EditorialUpdate id={id}/>{result.thread.status==="open"&&!accepted&&<NetworkResponse id={id}/>}<section><h2>Public contributions</h2><ol className="discussion-posts">{result.posts.map(post => {
       const person = one(post.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null);
       const helpful=(votes?.data||[]).filter(v=>v.post_id===post.id);
       return <li key={post.id} id={`post-${post.id}`} className={post.parent_id ? "nested-reply" : undefined}>

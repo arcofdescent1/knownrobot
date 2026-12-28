@@ -243,3 +243,13 @@ kbd { font:500 10px var(--font-geist-mono); color:#7b8883; border:1px solid var(
 .watch-panel article{padding:20px 0;border-bottom:1px solid #cadad2}
 .watch-panel a{color:#175532;text-decoration:underline}
 .watch-panel article button{padding:9px 12px;border:1px solid #557565;border-radius:8px;margin:4px 10px 0 0;cursor:pointer}
+
+.network-tip,.network-grid article {padding:1.2rem;border:1px solid #60877866;border-radius:14px;margin:1rem 0;overflow-wrap:anywhere}
+.network-tip {background:#7bbb6012;border-left:4px solid #6c9953}
+.network-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:1rem;align-items:start}
+.network-board .network-grid article {margin:0;scroll-margin-top:6rem}
+.network-board .network-grid h2 {font-size:1.17rem;line-height:1.45;letter-spacing:normal;margin:1rem 0}
+.network-grid details {border-top:1px solid #60877855;margin:1rem 0;padding:1rem 0}
+.network-grid summary,.network-tip summary {cursor:pointer;font-weight:700}
+.network-grid footer,.network-grid small {font-size:.86rem}
+.network-nav {display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1rem 0}
