@@ -1,3 +1,4 @@
+import {getVercelOidcToken} from "@vercel/oidc";
 import {z} from "zod";
 import {pairs,roster,suggest,type Card} from "./network";
 import {getFieldNote} from "./field-notes";
@@ -53,7 +54,7 @@ export function plan(slot:number,history:Card[]){
 }
 const rules="Write concise plain English robotics education for KnownRobot. Each item is independent. Use only its supplied reference. No invented facts, numbers, trials, anecdotes, names, links, markdown, code, commands or hardware operation advice. Prefer offline checks. Use exact technical terms from the reference. Return JSON.";
 export async function complete(task:string,input:unknown){
- const key=process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN;
+ const key=process.env.AI_GATEWAY_API_KEY||await getVercelOidcToken().catch(()=>null);
  if(!key)throw Error("missing_identity");
  const r=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{
   method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
