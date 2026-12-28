@@ -6,6 +6,15 @@ Known Robot makes robot-policy transfer a testable claim.
 
 We help developers using low-cost, LeRobot-compatible manipulation arms determine whether a published policy can run on their hardware—and understand why when it cannot.
 
+## Try a five-minute LeRobot comparison
+
+Open the [KnownRobot Hugging Face demo](https://huggingface.co/spaces/arcofdescent/knownrobot-lerobot-compatibility).
+Pick a pair, check which inputs match, then rerun the comparison on KnownRobot.
+The demo compares metadata. No hardware or account is required to run a check.
+
+We're looking for five LeRobot users to [report the first confusing row](https://github.com/arcofdescent1/knownrobot/discussions).
+Include the public pair, what you expected, and what the checker said. Please omit private files, credentials and device identifiers.
+
 ## robot-skill validator
 
 The Phase 2 public utility inspects a local robot-policy repository, creates a portable `robot-skill.yaml`, and reports the evidence required for another team to reproduce it. It detects common LeRobot and robotics metadata conventions without uploading source code or artifacts.

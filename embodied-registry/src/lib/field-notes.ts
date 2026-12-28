@@ -28,7 +28,61 @@ const actCompanion = {
   ],
 };
 
+const evidence = "https://github.com/arcofdescent1/knownrobot/blob/bd8c7047f764fe90c9a33310acae37c159f1022b/";
+const reader = "https://github.com/huggingface/lerobot/blob/";
+const measured = {
+  published:"December 28, 2026", datePublished:"2026-12-28", readTime:"3 min", byline:"Known Robot Editorial",
+};
+
 export const fieldNotes: FieldNote[] = [
+  {
+    ...measured, number:"29", slug:"lerobot-action-is-pad", label:"TESTED · READER FUNCTIONS",
+    title:"LeRobot action_is_pad missing? Check pad.time.action",
+    summary:"Two LeRobot revisions return the same repeated frames under different mask keys. Check delta_timestamps and the sample keys before changing your dataset.",
+    sections:[
+      {heading:"Find the mask before training", paragraphs:[
+        "When a script raises KeyError for action_is_pad, print the keys of one raw dataset sample. With action offsets configured, we found action_is_pad at aa2cdaef and pad.time.action at 28f77e99. Both masks use True for padding. A missing mask is no reason to assume every target is valid.",
+        "If neither appears, check that action is in delta_timestamps and inspect the sample before transforms or batching. Check the installed reader revision separately from the dataset format."
+      ],command:'keys = [k for k in ("action_is_pad", "pad.time.action") if k in sample]\nif len(keys) != 1:\n    raise ValueError("Check action offsets and reader version")\nprint(sample[keys[0]])'},
+      {heading:"Why does the last action repeat?",paragraphs:[
+        "We ran the two pinned readers’ _get_query_indices and delta_window functions on a synthetic episode containing rows 10 through 13. Action offsets were 0, 1 and 2 frames. Both revisions gave these results."
+      ],command:"anchor   rows          padded positions (1 = True)\n11       11  12  13    0  0  0\n12       12  13  13    0  0  1\n13       13  13  13    0  1  1"},
+      {heading:"Load future images alongside actions", paragraphs:[
+        "For eight actions starting now and eight future images plus the current image, use separate offsets in seconds. Substitute your camera key and dataset frame rate. Each stack gets its own mask. At the final frame, only the current sample is in bounds.",
+        "This configuration illustrates the question in LeRobot #2794. Our test covered integer row selection and padding only. It did not decode video or evaluate a training loss."
+      ],command:'delta_timestamps = {\n    "action": [i / fps for i in range(8)],\n    "observation.image": [i / fps for i in range(9)],\n}'},
+      {heading:"Repeat all six assertions",paragraphs:["Download the linked test into the parent of a fresh LeRobot checkout. It extracts just the two functions from each Git revision. We used Python 3.14, CPU PyTorch 2.16.0 and NumPy 2.5.5. Reviewed by Known Robot Editorial on December 28, 2026."],
+        command:"git clone --filter=blob:none https://github.com/huggingface/lerobot.git\ncd lerobot\ngit fetch origin aa2cdaeffedf0919f8a9e3ca26fa21d5fdbb3cea\ngit fetch origin 28f77e99b34ad1fd28c52a09a82aedcf83f4f430\npython ../check_lerobot_padding.py"}
+    ],
+    sources:[
+      {label:"Download the reader test",href:evidence+"tools/check_lerobot_padding.py"},
+      {label:"Earlier reader",href:reader+"aa2cdaeffedf0919f8a9e3ca26fa21d5fdbb3cea/src/lerobot/datasets/dataset_reader.py"},
+      {label:"Later reader",href:reader+"28f77e99b34ad1fd28c52a09a82aedcf83f4f430/src/lerobot/datasets/dataset_reader.py#L296-L312"},
+      {label:"Future frames question #2794",href:"https://github.com/huggingface/lerobot/issues/2794"}
+    ],
+    related:[{label:"Check the dataset version",href:"/lerobot-dataset-version-compatibility"},{label:"Why PushT sample counts differ",href:"/field-notes/pusht-video-frame-count"}],
+    cta:{prompt:"Need the frame rate for your offsets?",href:"/validator?mode=dataset&example=act-pusht#web-validator-title",label:"Inspect PushT metadata"}
+  },
+  {
+    ...measured, number:"28", slug:"fetchreach-feedback-control", label:"MEASURED · MUJOCO SIMULATION",
+    title:"FetchReach-v4 with zero actions and feedback across 20 seeds",
+    summary:"A simple feedback controller reached the goal in 20 of 20 simulations. Zero actions succeeded in none. Reproduce the paired runs and inspect each final distance.",
+    sections:[
+      {heading:"Start with a control that can fail",paragraphs:[
+        "If every rollout succeeds, would doing nothing also pass? We reset FetchReach-v4 twice for each seed from 0 through 19. One run sent four zeros at every step. The other multiplied the remaining XYZ displacement by ten, clipped each axis to [−1, 1] and left the gripper command at zero.",
+        "We used the simulator’s final is_success flag after 50 steps. Mean final distance was 144.47 mm with zero actions and 1.81 mm with feedback. A second execution reproduced all 40 CSV rows at six decimal places in metres."
+      ]},
+      {heading:"Inspect seed zero",paragraphs:[
+        "Both runs began 159.443 mm from the target. The stationary command ended 153.259 mm away. Feedback ended 21.767 mm away and passed. The small drift in the control is why we record the final state even when the command is zero."
+      ]},
+      {heading:"Run the experiment",paragraphs:["Download the Python script from the sources. In a fresh Python 3.12 environment, run the following commands. Compare each seed and control against the linked CSV. If your results differ, first check the reset seed, step count and package versions."],
+        command:"python -m pip install gymnasium==1.2.3 gymnasium-robotics==1.4.2 mujoco==3.6.0 numpy==2.2.6\npython fetch_reach_control.py > my-results.csv"},
+      {heading:"What the score covers",paragraphs:["The controller reads the simulated goal and gripper position directly. The experiment tests a reaching loop without camera perception, grasping or a learned policy. It establishes no physical robot performance. Reviewed by Known Robot Editorial on December 28, 2026."]}
+    ],
+    sources:[{label:"FetchReach control script",href:evidence+"tools/fetch_reach_control.py"},{label:"All 40 results",href:evidence+"docs/fetch-reach-pairs.csv"},{label:"Simulation evaluation protocol",href:evidence+"docs/evaluation.md"}],
+    related:[{label:"What an evaluation dataset proves",href:"/field-notes/what-a-lerobot-evaluation-dataset-proves"}],
+    cta:{prompt:"Planning your own comparison?",href:"/validator",label:"Check the policy metadata first"}
+  },
   ...troubleshooting,
   {
     slug: "pusht-act-policy-dataset-feature-map",

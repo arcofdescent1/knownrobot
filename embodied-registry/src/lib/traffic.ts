@@ -41,5 +41,6 @@ export function recordTraffic(event: string) {
     }).catch(() => {});
     if (fresh) count("visit");
     count(event);
+    return { landing, channel };
   } catch { /* Restricted storage must never interrupt the workflow. */ }
 }

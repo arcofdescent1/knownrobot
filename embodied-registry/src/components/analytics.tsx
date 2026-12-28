@@ -71,8 +71,11 @@ function analyticsUrl(value: string) {
 
 export function sendEvent(name: string, parameters: Record<string, string> = {}) {
   if (consentSnapshot() !== "accepted") return;
-  recordTraffic(name);
+  const visit = recordTraffic(name);
   window.gtag?.("event", name, {
+    send_to: measurementId,
+    ...(visit && { entry_path: visit.landing }),
+    ...(visit?.channel === "qa" && { traffic_type: "knownrobot_qa" }),
     page_location: analyticsUrl(window.location.href),
     page_referrer: analyticsUrl(document.referrer),
     ...parameters,
@@ -113,6 +116,12 @@ export function Analytics() {
         queue.push(arguments);
       };
       window.gtag("js", new Date());
+      window.gtag("consent", "default", {
+        analytics_storage: "granted",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
       window.gtag("config", measurementId, {
         send_page_view: false,
         allow_google_signals: false,

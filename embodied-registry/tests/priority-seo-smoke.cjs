@@ -11,7 +11,8 @@ const companions = [
   "/field-notes/so-101-act-blocked-before-first-trial",
 ];
 const priorities = new Map([
-  ["/", { content: /Inspect the evidence/, from: "/validator" }],
+  ["/", { content: /Do your policy and dataset line up/, from: "/validator" }],
+  ["/field-notes/lerobot-action-is-pad", { content: /pad\.time\.action/, from: "/field-notes" }],
   ["/validator", { content: /Read the example result/, from: datasetGuide }],
   [datasetGuide, { content: /Worked mismatch/, from: pushT }],
   [pushT, { content: /Compare the pinned ACT policy/, from: datasetGuide }],
