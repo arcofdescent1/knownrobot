@@ -6,7 +6,7 @@ export const listArtifactThreads = cache(async (artifactId: string) => {
   const client = getPublicSupabaseClient();
   if (!client) return [];
   const result = await client.from("discussion_threads")
-    .select("id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),discussion_posts(count)")
+    .select("id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),discussion_posts!discussion_posts_thread_id_fkey(count)")
     .eq("artifact_id", artifactId).order("updated_at", { ascending: false }).limit(100);
   if (result.error) throw new Error("Artifact discussions are temporarily unavailable.");
   return result.data || [];
@@ -16,7 +16,7 @@ export async function listDiscussionFeed({ kind, status, artifactIds, note, sear
   const client = getPublicSupabaseClient();
   if (!client) return [];
   if (artifactIds && !artifactIds.length) return [];
-  let query = client.from("discussion_threads").select("id,tags,accepted_post_id,artifact_id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title),discussion_posts(count)").order("updated_at", { ascending: false }).limit(100);
+  let query = client.from("discussion_threads").select("id,tags,accepted_post_id,artifact_id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title),discussion_posts!discussion_posts_thread_id_fkey(count)").order("updated_at", { ascending: false }).limit(100);
   if(subscribed){
     if(!subscribed.length)return [];
     query=query.in("id",subscribed);

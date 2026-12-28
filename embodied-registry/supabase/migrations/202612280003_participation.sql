@@ -78,7 +78,7 @@ create or replace function public.community_metrics() returns jsonb language sql
 $$;
 revoke all on function public.shared_contributors(uuid),public.queue_community_mail(),public.claim_community_mail(),public.community_metrics() from public,anon,authenticated;
 grant execute on function public.shared_contributors(uuid),public.queue_community_mail(),public.claim_community_mail(),public.community_metrics() to service_role;
-create or replace function public.accept_community_answer(actor uuid, tid uuid, pid uuid) returns boolean language plpgsql set search_path='' as $
+create or replace function public.accept_community_answer(actor uuid, tid uuid, pid uuid) returns boolean language plpgsql set search_path='' as $$
 declare previous_status text;
 begin
  select status into previous_status from public.discussion_threads where id=tid and author_id=actor and status<>'closed' for update;
@@ -87,8 +87,8 @@ begin
  if not found then return false; end if;
  insert into public.discussion_history(thread_id,actor_id,from_status,to_status,note) values(tid,actor,previous_status,'resolved','Question author accepted a reply.');
  return true;
-end $;
-create or replace function public.moderate_community_report(rid uuid, outcome text) returns void language plpgsql set search_path='' as $
+end $$;
+create or replace function public.moderate_community_report(rid uuid, outcome text) returns void language plpgsql set search_path='' as $$
 declare r public.community_reports; old_content jsonb;
 begin
  select * into r from public.community_reports where id=rid and decision is null for update;
@@ -104,12 +104,12 @@ begin
  end if;
  end if;
  update public.community_reports set reviewed_at=now(),decision=outcome,original=old_content where id=rid;
-end $;
-create or replace function public.search_community(term text) returns table(id uuid) language sql stable set search_path='' as $
+end $$;
+create or replace function public.search_community(term text) returns table(id uuid) language sql stable set search_path='' as $$
  select t.id from public.discussion_threads t where position(lower(term) in lower(t.title||' '||t.body||' '||array_to_string(t.tags,' ')))>0
  or exists(select 1 from public.discussion_posts p where p.thread_id=t.id and position(lower(term) in lower(p.body))>0)
  order by t.updated_at desc limit 200
-$;
+$$;
 revoke all on function public.accept_community_answer(uuid,uuid,uuid),public.moderate_community_report(uuid,text) from public,anon,authenticated;
 grant execute on function public.accept_community_answer(uuid,uuid,uuid),public.moderate_community_report(uuid,text) to service_role;
 grant execute on function public.search_community(text) to anon,authenticated;

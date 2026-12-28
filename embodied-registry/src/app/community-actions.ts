@@ -121,7 +121,7 @@ async function hasArtifactContext(service: NonNullable<ReturnType<typeof getServ
     service.from("artifact_contributions").select("id").eq("artifact_id", artifact).eq("contributor_profile_id", user).limit(1).maybeSingle(),
     service.from("artifact_claims").select("id").eq("artifact_id", artifact).eq("claimant_profile_id", user).maybeSingle(),
     service.from("discussion_threads").select("id").eq("artifact_id", artifact).eq("author_id", user).limit(1).maybeSingle(),
-    service.from("discussion_posts").select("id,discussion_threads!inner(artifact_id)").eq("author_id", user).eq("discussion_threads.artifact_id", artifact).limit(1).maybeSingle(),
+    service.from("discussion_posts").select("id,discussion_threads!discussion_posts_thread_id_fkey!inner(artifact_id)").eq("author_id", user).eq("discussion_threads.artifact_id", artifact).limit(1).maybeSingle(),
   ]);
   return Boolean(owned.data || contribution.data || claim.data || thread.data || post.data);
 }
