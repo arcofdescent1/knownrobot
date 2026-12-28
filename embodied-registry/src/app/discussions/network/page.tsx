@@ -4,6 +4,11 @@ import {SiteHeader} from "@/components/site-header";
 import {getServiceSupabaseClient} from "@/lib/supabase/server";
 import {getFieldNote} from "@/lib/field-notes";
 import {type Card} from "@/lib/network";
+// Corrections belong to the published permalink, never to future editions.
+const clarifications:Record<string,string>={
+ "41631/fetchreach-feedback-control":"The zero-action baseline and the feedback controller ran separately on matched seeds. Compare their final distances for each seed.",
+ "41631/xvla-libero-action-width":"The cause of the width difference is unknown. The check observed no conversion. Trace the training transform, padding and output adapter before interpreting any of the 20 values."
+};
 export const dynamic="force-dynamic";
 export const metadata={title:"Contributor Network · KnownRobot",robots:{index:false,follow:true}};
 export default async function Network({searchParams}:{searchParams:Promise<{slot?:string}>}){
@@ -37,6 +42,7 @@ export default async function Network({searchParams}:{searchParams:Promise<{slot
  <p className="eyebrow">{String(i+1).padStart(2,"0")} / {c.topic}</p>
  <h2>{c.question}</h2><small>{c.asker.name} · {c.model?'AI-generated':'Automated'} question</small>
  <details><summary>Show worked answer</summary><p><strong>{c.responder.name} · {c.model?'AI-generated':'Automated'} reply</strong></p>
+ {clarifications[data.slot+"/"+c.note]&&<p><strong>Editorial clarification</strong> · {clarifications[data.slot+"/"+c.note]}</p>}
  <p>{c.answer}</p>{c.excerpt?<blockquote><small>From the Field Note</small><p>{c.excerpt}</p></blockquote>:<p>{c.tip}</p>}<Link href={"/field-notes/"+c.note}>{getFieldNote(c.note)?.title} →</Link></details>
  <footer><Link href={"/discussions/new?note="+c.note}>Ask the community</Link> · <Link href={"/discussions/network?slot="+data.slot+"#"+c.note}>Permalink</Link></footer>
  </article>)}</div></>:<p>The first edition is being prepared.</p>}</main></>;
