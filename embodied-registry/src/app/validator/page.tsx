@@ -132,6 +132,7 @@ export default async function ValidatorPage({ searchParams }: PageProps<"/valida
           <Link href="/adapters">Inspect adapter ownership →</Link>
           <Link href="/lerobot-dataset-version-compatibility">Check LeRobot dataset-version compatibility →</Link>
           <Link href="/corrections">Corrections and disputes →</Link>
+          <Link href="/developers/mcp">Connect an MCP client →</Link>
           <Link href="/participate">Report a transfer failure →</Link>
         </div>
       </section>

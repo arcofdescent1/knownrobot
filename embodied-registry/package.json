@@ -15,10 +15,12 @@
     "sprint:verify": "tsc -p tests/tsconfig.json && node scripts/sprint-operations.cjs verify",
     "sprint:operate": "tsc -p tests/tsconfig.json && node scripts/sprint-operations.cjs operate",
     "sprint:select": "tsc -p tests/tsconfig.json && node scripts/sprint-operations.cjs select",
+    "test:mcp": "node tests/mcp-live.mjs",
     "test:smoke": "node tests/production-smoke.cjs",
     "test:preview": "node tests/preview-smoke.cjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
     "ajv": "^8.18.0",
