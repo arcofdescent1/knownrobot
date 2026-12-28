@@ -237,3 +237,9 @@ kbd { font:500 10px var(--font-geist-mono); color:#7b8883; border:1px solid var(
 .inspection [data-state=review]{background:#fff0cd;color:#704209}
 .inspection [data-state=mismatch]{background:#ffe4dc;color:#8a2a1d}
 @media(max-width:560px){.inspection .spec-row,.inspection dl{grid-template-columns:1fr}.web-validator-form{padding:14px}}
+
+.watch-panel{max-width:760px;overflow-wrap:anywhere;margin:32px 0}
+.watch-panel p{margin:10px 0 18px;line-height:1.55}
+.watch-panel article{padding:20px 0;border-bottom:1px solid #cadad2}
+.watch-panel a{color:#175532;text-decoration:underline}
+.watch-panel article button{padding:9px 12px;border:1px solid #557565;border-radius:8px;margin:4px 10px 0 0;cursor:pointer}

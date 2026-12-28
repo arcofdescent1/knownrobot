@@ -457,3 +457,12 @@ test("troubleshooting resources resolve to the recorded policy and dataset pins"
     assert.equal(preset.pin||preset.revision,r.pin);
   }
 });
+
+test("repository watches resolve canonical public heads and preserve pin on return",()=>{
+ const {headEndpoint,watchLink}=require("../.test-build/src/lib/repository-watch.js");
+ assert.equal(headEndpoint("https://github.com/huggingface/lerobot/tree/test"),"https://api.github.com/repos/huggingface/lerobot/commits?per_page=1");
+ assert.equal(headEndpoint("https://huggingface.co/datasets/lerobot/pusht"),"https://huggingface.co/api/datasets/lerobot/pusht/revision/main");
+ assert.throws(()=>headEndpoint("https://example.com/private"));
+ const url=new URL(watchLink("https://huggingface.co/lerobot/xvla-libero","a".repeat(40)),"https://knownrobot.com");
+ assert.equal(url.searchParams.get("pin"),"a".repeat(40));
+});

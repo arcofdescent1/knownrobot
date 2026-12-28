@@ -63,7 +63,7 @@ function analyticsUrl(value: string) {
   url.searchParams.delete("verified_signup");
   url.searchParams.delete("q");
   if (url.origin === window.location.origin &&
-    /^\/(?:validator\/checks|signup|login|auth\/callback|artifacts\/import)(?:\/|$)/.test(url.pathname)) {
+    /^\/(?:notifications|validator\/checks|signup|login|auth\/callback|artifacts\/import)(?:\/|$)/.test(url.pathname)) {
     url.search = "";
   }
   return url.href;

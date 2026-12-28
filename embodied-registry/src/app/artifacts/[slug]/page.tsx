@@ -1,3 +1,4 @@
+import { watchLink } from "@/lib/repository-watch";
 import catalog from "@/data/inspection-catalog.json";
 import { troubleshooting } from "@/lib/troubleshooting";
 import { notFound } from "next/navigation";
@@ -77,6 +78,7 @@ export default async function ArtifactPage({ params, searchParams }: PageProps<"
       sameAs: dataset.source_url,
     }}/>}
     <ArtifactWorkspace artifact={result.artifact} tab={tab} userId={user?.id} following={following} canManage={canManage} canCorrect={canCorrect} teams={teams} collections={collections} publishedEvaluations={publishedEvaluations} claims={result.claims} revisions={result.revisions} contributions={result.contributions} attempts={result.attempts} relations={result.relations} placements={result.placements} threads={threads} />
+    {tab==="overview" && result.revisions[0] && <p><Link className="primary-link" href={watchLink(result.artifact.source_url,result.revisions[0].source_revision)}>Watch upstream revisions →</Link></p>}
     {tab==="overview" && pinned && <section className="editorial-section">
       <div><h2>Inspect this revision</h2>
       <p>Editorial source · <a href={pinned.url+"/blob/"+pinned.pin+"/"+pinned.path}>{pinned.path} at {pinned.pin.slice(0,12)} ↗</a></p>
