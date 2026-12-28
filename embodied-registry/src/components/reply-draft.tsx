@@ -1,0 +1,37 @@
+"use client";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import {sendEvent} from "./analytics";
+export function ReplyDraft({threadId,path,ready,needsHandle,done}:{threadId:string;path?:string;ready:boolean;needsHandle?:boolean;done?:{ok:boolean}}){
+ const key="kr.reply.v1:"+threadId;
+ const [text,setText]=useState("");
+ const [notice,setNotice]=useState("");
+ useEffect(()=>{
+  try{
+   if(done?.ok){localStorage.removeItem(key);setText("");setNotice("");return}
+   if(done?.ok===false&&text)return;
+   const draft=JSON.parse(localStorage.getItem(key)||"null");
+   if(draft&&Date.now()-draft.time<86400000&&typeof draft.text==="string"){
+    setText(draft.text);setNotice("Draft restored. Review before publishing.");
+   }else localStorage.removeItem(key);
+  }catch{setNotice("Device storage unavailable. Copy your text before leaving.")}
+ },[key,done]);
+ const next=encodeURIComponent(path+"#reply-to-discussion");
+ function save(){
+  try{
+   localStorage.setItem(key,JSON.stringify({time:Date.now(),text}));
+   setNotice("Draft saved on this browser. Return here within 24 hours.");
+   sendEvent("finding_draft_saved");
+  }catch{setNotice("Could not save. Copy your text before leaving.")}
+ }
+ return <>
+ <label>Add a public contribution (mention someone with @handle)
+ <textarea name="body" required minLength={10} maxLength={5000} rows={6} value={text} onChange={e=>setText(e.target.value)}
+ placeholder={"Source and commit:\nWhat I compared:\nWhat I observed:\nWhat remains unknown:"}/></label>
+ <p>Remove secrets and personal details. Save only on a trusted device. Saved drafts can be read by anyone using this browser.</p>
+ <button type="button" disabled={!text.trim()} onClick={save}>Save draft on this device</button>
+ <button type="button" onClick={()=>{try{localStorage.removeItem(key);setText("");setNotice("Draft discarded.")}catch{setNotice("Clear site storage to remove the draft.")}}}>Discard draft</button>
+ <p role="status">{notice}</p>
+ {!ready&&<p>Save your draft before leaving. {needsHandle?<Link href={"/settings/profile?next="+next}>Choose a public handle to reply</Link>:<><Link href={"/signup?next="+next}>Create an account to reply</Link> or <Link href={"/login?next="+next}>Sign in</Link> to reply.</>}</p>}
+ </>
+}

@@ -25,10 +25,20 @@ const origin="https://knownrobot.com";
   assert.equal(await p.locator("a[href^='/discussions/new']").count()>=2,true);
   const threads=await p.locator("h2 a[href*='/discussions/']").evaluateAll(xs=>xs.map(x=>x.getAttribute("href")));
   assert.equal(threads.filter(x=>x.includes("a1000000-")).length,3);
+  const invitations=await p.locator("#open-checks article").evaluateAll(cards=>cards.map(card=>Array.from(card.querySelectorAll("a"),a=>a.getAttribute("href"))));
+  assert.equal(invitations.length,3);
+  for(const [target,guide] of invitations){
+    assert.ok(threads.includes(target.split("#")[0]));
+    await go(guide);
+    assert.equal(await p.locator("#open-checks a").getAttribute("href"),target);
+  }
+  await go("/discussions?view=unanswered");
+  assert.equal(await p.getByText("Unanswered",{exact:true}).count(),1);
   for(const path of threads.filter(x=>x.includes("a1000000-"))){
     await go(path);
     assert.match(await text(),/Known Robot Editorial/i);
-    const link=await p.locator("#reply-to-discussion a").getAttribute("href");
+    assert.equal(await p.locator("#reply-to-discussion textarea").count(),1);
+    const link=await p.locator("#reply-to-discussion a[href^='/login']").getAttribute("href");
     assert.equal(new URL(link,origin).searchParams.get("next"),path+"#reply-to-discussion");
   }
   await go("/opportunities");

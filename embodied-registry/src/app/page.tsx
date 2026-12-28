@@ -71,6 +71,6 @@ export default async function Home() {
       <ol><li><span>01</span><div><strong>Discover</strong><p>Find an artifact pinned to its upstream revision.</p></div></li><li><span>02</span><div><strong>Assess</strong><p>See what its metadata establishes—and what remains unknown.</p></div></li><li><span>03</span><div><strong>Contribute evidence</strong><p>Publish what you observed or measured.</p></div></li><li><span>04</span><div><strong>Reproduce</strong><p>Independently repeat a result and preserve differences.</p></div></li></ol>
     </section>
 
-    <section className="home-cta"><div><p className="eyebrow">BUILD THE SHARED RECORD</p><h2>Have a robot artifact others should be able to understand?</h2><p>Import approved public metadata, preserve attribution, and expose uncertainty before anyone treats compatibility as fact.</p></div><div><Link className="primary-link lime" href="/artifacts/import">Import an artifact →</Link><Link href="/discussions">Browse evidence discussions</Link></div></section>
+    <section className="home-cta"><div><p className="eyebrow">BUILD THE SHARED RECORD</p><h2>Have a robot artifact others should be able to understand?</h2><p>Import approved public metadata, preserve attribution, and expose uncertainty before anyone treats compatibility as fact.</p></div><div><Link className="primary-link lime" href="/artifacts/import">Import an artifact →</Link><Link href="/discussions#open-checks">Help verify a finding</Link></div></section>
   </main></>;
 }

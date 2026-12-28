@@ -1,6 +1,8 @@
 "use client";
+import {ReplyDraft} from "./reply-draft";
 import Link from "next/link";
-import { useActionState } from "react";
+import {sendEvent} from "./analytics";
+import { useActionState,useEffect } from "react";
 import {
   closeOrBlockConversation, createDiscussion, replyToDiscussion, reportConversation,
   requestConversation, respondToConversation, sendDirectMessage, updateDiscussionStatus,
@@ -28,11 +30,13 @@ export function NewDiscussionForm({ artifactId }: { artifactId: string }) {
 
 export function DiscussionReplyForm({ threadId, parentId = "" }: { threadId: string; parentId?: string }) {
   const [state, action, pending] = useActionState(replyToDiscussion, initialCommunityState);
+  useEffect(()=>{if(state.ok)sendEvent("reply_published")},[state]);
   return <form action={action} className="identity-form compact-form" data-analytics-event="discussion_reply">
     <input type="hidden" name="thread_id" value={threadId} /><input type="hidden" name="parent_id" value={parentId} />
-    <label>{parentId ? "Reply to this contribution" : "Add a public contribution (mention someone with @handle)"}<textarea name="body" required minLength={10} maxLength={5000} rows={5} /></label>
+    {parentId?<label>Reply to this contribution<textarea name="body" required minLength={10} maxLength={5000} rows={5}/></label>:<ReplyDraft ready threadId={threadId} done={state}/>}
     <a href="/people" target="_blank" rel="noreferrer">Find a contributor to mention ↗</a>
     <Submit pending={pending} label="Publish reply" /><Result state={state} />
+    {state.ok&&<p><Link href="/contributions">Revisit your work</Link> · <Link href="/notifications#email">Choose reply alerts</Link> · <Link href="/discussions?view=unanswered">Help another contributor</Link></p>}
   </form>;
 }
 

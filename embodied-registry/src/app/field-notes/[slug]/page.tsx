@@ -1,3 +1,4 @@
+import {ContributorInvite} from "@/components/contributor-invite";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,6 +43,6 @@ export default async function FieldNotePage({ params }: { params: Promise<{ slug
     </div><aside className="source-rail"><p className="eyebrow">PRIMARY SOURCES</p>{note.sources.map((source) => <a href={source.href} key={source.href} target="_blank" rel="noreferrer">{source.label}<span>↗</span></a>)}<div className="inference-key"><strong>Interpretation policy</strong><p>Sources establish observations. Recommendations and the proposed record are Known Robot’s current inferences.</p></div></aside></div>
     {!note.primaryAction && <section className="article-cta"><p>{note.cta?.prompt ?? "Did we miss the condition that determined your result?"}</p><Link href={note.cta?.href ?? "/participate"}>{note.cta?.label ?? "Add direct evidence →"}</Link></section>}
     {note.slug==="fetchreach-feedback-control" && <p><a href="/simulations/fetchreach/record.json">Download simulation evidence (JSON)</a></p>}
-    <section className="article-cta"><p>Did you get a different result?</p><Link href={"/discussions/new?note="+note.slug}>Ask about this Field Note →</Link><Link href={"/discussions?note="+note.slug}>Read discussions</Link></section>
+    <ContributorInvite note={note.slug}/><section className="article-cta"><p>Did you get a different result?</p><Link href={"/discussions/new?note="+note.slug}>Ask about this Field Note →</Link><Link href={"/discussions?note="+note.slug}>Read discussions</Link></section>
   </article></main>;
 }

@@ -34,6 +34,8 @@ function consentSnapshot(): Consent {
 }
 
 function eventNameForLink(href: string) {
+  if(href==="/discussions#open-checks")return "open_checks_view";
+  if(href.startsWith("/artifacts/")&&href.endsWith("#reply-to-discussion"))return "finding_invitation_open";
   if (href.includes("public-evaluation-artifact.yml")) return "artifact_submission_start";
   if (href.includes("problem-conversation.yml")) return "practitioner_conversation_start";
   if (href.includes("design-partner.yml")) return "design_partner_application_start";

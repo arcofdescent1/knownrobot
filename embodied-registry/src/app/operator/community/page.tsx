@@ -5,15 +5,34 @@ import {SiteHeader} from "@/components/site-header";
 export const metadata={robots:{index:false}};
 export default async function Community(){
  const {service}=await requireOperator();
- const [metrics,reports,messages]=await Promise.all([
+ const [metrics,reports,messages,returns,traffic]=await Promise.all([
  service.rpc("community_metrics"),
  service.from("community_reports").select("id,reason,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
- service.from("message_reports").select("id,reason,status").eq("status","open").limit(100)
+ service.from("message_reports").select("id,reason,status").eq("status","open").limit(100), service.rpc("contributor_returns"),
+ service.from("traffic_counts").select("landing,channel,event,hits").gte("day",new Date(Date.now()-27*86400000).toISOString().slice(0,10)).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000)
  ]);
  if(metrics.error||reports.error||messages.error)throw Error("Community data unavailable");
+ const sources=new Map<string,Record<string,number>>();
+ for(const row of traffic.data||[]){
+  const label=row.channel+" · "+row.landing;
+  const counts=sources.get(label)||{};
+  counts[row.event]=(counts[row.event]||0)+Number(row.hits);
+  sources.set(label,counts);
+ }
  return <><SiteHeader/><main className="app-page"><h1>Community health</h1>
  <p>Last 28 days. Questions, replies, votes and subscriptions exclude accounts on the measurement exclusion list. Active subscriptions and open reports are current totals. Response counts include recent questions still inside their first 48 hours.</p>
  <div className="kpi-grid">{Object.entries(metrics.data||{}).map(([name,n])=><article className="kpi-card" key={name}><strong>{String(n)}</strong><h3>{name}</h3></article>)}</div>
+ <h2>Where participants started</h2>
+ <p>28 days of consented event counts by channel and landing page. Excludes tagged QA. Repeat actions and untagged internal activity may appear here. These are separate from account retention.</p>
+ {traffic.error?"Traffic unavailable":!sources.size?"No contribution events recorded yet.":Array.from(sources,([source,c])=><article className="compact-card" key={source}><h3>{source}</h3><p>Call opened {c.open_checks_view||0} · Invitations followed {c.finding_invitation_open||0} · Draft saves {c.finding_draft_saved||0} · Reply attempts {c.discussion_reply||0} · Published {c.reply_published||0}</p></article>)}
+ {traffic.data?.length===1000&&<p>Partial report. The query reached its row limit.</p>}
+ <h2>Do contributors come back?</h2>
+ <p>Counts questions, replies, artifact contributions and published evaluations by account and UTC date. Excludes accounts on the measurement exclusion list and moderated removals. The rolling 28 days include today. Separate dates do not prove separate visits.</p>
+ <p>Each cohort covers 28 first-contribution dates with a complete follow-up window. Day 1 starts the next UTC date. No eligible accounts means the rate is unknown.</p>
+ {returns.error||!returns.data?<p>Retention report unavailable</p>:<>
+ <div className="kpi-grid">{Object.entries(returns.data).map(([label,value])=><article key={label} className="kpi-card"><strong>{String(value)}</strong><h3>{label}</h3></article>)}</div>
+ {[7,28].map(d=>{const n=Number(returns.data[d+"-day cohort"]);const r=Number(returns.data["Returned within "+d+" days"]);return <p key={d}>{d}-day return · {n?r+" of "+n+" ("+(100*r/n).toFixed(1)+"%)":"Awaiting eligible contributors"}</p>})}
+ </>}
  <h2>Public content reports</h2>
  {reports.data.map(r=>{
  const thread=Array.isArray(r.discussion_threads)?r.discussion_threads[0]:r.discussion_threads;
