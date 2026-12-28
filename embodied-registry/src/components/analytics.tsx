@@ -79,6 +79,25 @@ export function sendEvent(name: string, parameters: Record<string, string> = {})
   });
 }
 
+function choose(value: Exclude<Consent, null>) {
+  if (value === "declined") {
+    sessionStorage.removeItem("knownrobot.visit.v1");
+    localStorage.removeItem("knownrobot.signup-visit.v1");
+  }
+  window.localStorage.setItem(consentKey, value);
+  window.dispatchEvent(new Event(consentEvent));
+}
+
+export function AnalyticsSettings() {
+  const consent = useSyncExternalStore(subscribeToConsent, consentSnapshot, () => null);
+  return <div>
+    <p role="status">Analytics preference: {consent ?? "undecided"}</p>
+    <button className="primary-link" type="button" onClick={() => choose(consent === "accepted" ? "declined" : "accepted")}>
+      {consent === "accepted" ? "Turn off analytics" : "Allow optional analytics"}
+    </button>
+  </div>;
+}
+
 export function Analytics() {
   const pathname = usePathname();
   const consent = useSyncExternalStore(subscribeToConsent, consentSnapshot, () => null);
@@ -143,10 +162,7 @@ export function Analytics() {
     };
   }, [consent]);
 
-  const choose = (value: Exclude<Consent, null>) => {
-    window.localStorage.setItem(consentKey, value);
-    window.dispatchEvent(new Event(consentEvent));
-  };
+
 
   return <>
     {consent === "accepted" && <Script src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`} strategy="afterInteractive" />}
