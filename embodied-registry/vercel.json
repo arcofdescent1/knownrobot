@@ -1,1 +1,0 @@
-{"crons":[{"path":"/api/internal/revision-check","schedule":"0 14 * * *"}]}

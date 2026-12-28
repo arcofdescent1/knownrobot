@@ -1,0 +1,17 @@
+name: Check KnownRobot repository revisions
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: knownrobot-revision-watch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Poll watched default branches
+        run: |
+          status=$(curl --silent --show-error --max-time 80 --output /dev/null --write-out '%{http_code}' https://knownrobot.com/api/internal/revision-check)
+          echo "Watch worker HTTP $status"
+          test "$status" = 204
