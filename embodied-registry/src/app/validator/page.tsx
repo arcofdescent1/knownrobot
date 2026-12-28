@@ -5,12 +5,12 @@ import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
 import { WebValidator } from "@/components/web-validator";
 
-export const metadata: Metadata = pageMetadata("/validator", "LeRobot Policy Validator for GitHub and Hugging Face — Known Robot", "Inspect a pinned LeRobot policy repository, see which reproducibility metadata is missing, and try the validator with an ACT PushT checkpoint.");
+export const metadata: Metadata = pageMetadata("/validator", "LeRobot Policy Validator for GitHub and Hugging Face — Known Robot", "Inspect LeRobot policies and datasets. Compare feature keys, image layouts, action dimensions and frame rates using pinned metadata.");
 
 const install = "pipx install .  # from the Known Robot 1.6.0 checkout";
 
 export default async function ValidatorPage({ searchParams }: PageProps<"/validator">) {
-  const { example } = await searchParams;
+  const { example, mode } = await searchParams;
   return <>
     <SiteHeader />
     <main className="validator-page">
@@ -29,7 +29,7 @@ export default async function ValidatorPage({ searchParams }: PageProps<"/valida
       <section className="validator-hero">
         <div>
           <p className="kicker">KNOWN ROBOT WEB VALIDATOR · FREE, NO ACCOUNT REQUIRED</p>
-          <h1>Paste a robot repository. Find the reproducibility gaps.</h1>
+          <h1>Inspect a policy or dataset. Compare their features.</h1>
           <p className="editorial-deck">Inspect a public GitHub or Hugging Face repository before attempting reproduction. KnownRobot pins the source revision, reads approved metadata only, and turns missing declarations into clear next steps. Configuration review never proves physical transfer or safe operation.</p>
         </div>
         <div className="terminal-card" aria-label="Validator command example">
@@ -38,7 +38,7 @@ export default async function ValidatorPage({ searchParams }: PageProps<"/valida
         </div>
       </section>
 
-      <WebValidator key={example === "act-pusht" ? "act-pusht" : "empty"} prefillPushT={example === "act-pusht"} />
+      <WebValidator initialMode={mode === "dataset" || mode === "compare" ? mode : "policy"} key={String(mode)+String(example)} prefillPushT={example === "act-pusht"} />
 
       <section className="quickstart" aria-labelledby="validator-example">
         <div><h2 id="validator-example">Read the example result</h2></div>

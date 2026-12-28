@@ -21,7 +21,7 @@ export default async function Home() {
   return <><SiteHeader /><main className="home-page">
     <section className="home-check">
       <p className="eyebrow">FREE REPOSITORY CHECK</p>
-      <h1>What’s missing from this robot policy?</h1>
+      <h1>Do your policy and dataset line up?</h1>
       <WebValidator />
     </section>
     <section className="home-hero">

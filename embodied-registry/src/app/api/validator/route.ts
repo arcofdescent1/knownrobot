@@ -14,8 +14,22 @@ export async function POST(request: Request) {
   const parsed = webValidatorRequestSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message || "Use a public GitHub or Hugging Face URL." }, { status: 400, headers: responseHeaders });
   try {
-    const inspection = await inspectArtifactForValidation(parsed.data.source_url, parsed.data.revision || undefined);
-    const report = buildWebValidation(inspection);
+    const {source_url:source, revision, mode} = parsed.data;
+    const datasetOnly = mode === "dataset" || (!mode && source.kind === "dataset");
+    const invalid = (error:string) => Response.json({error},{status:400,headers:responseHeaders});
+    if (datasetOnly && !["repository","dataset"].includes(source.kind))
+      return invalid("Use a Hugging Face dataset or a GitHub dataset repository.");
+    if (!datasetOnly && source.kind === "dataset") return invalid("Use the dataset inspector for this URL or enter a policy first.");
+    const fields = body as Record<string,unknown>;
+    const pair = webValidatorRequestSchema.safeParse({source_url:fields.dataset_url,revision:fields.dataset_revision});
+    if (mode === "compare" && (!pair.success || !["dataset","repository"].includes(pair.data.source_url.kind)))
+      return invalid("Enter a public Hugging Face or GitHub dataset URL and a valid revision.");
+    const [inspection, dataset] = await Promise.all([
+      inspectArtifactForValidation(source,revision || undefined),
+      mode === "compare" && pair.success ? inspectArtifactForValidation(pair.data.source_url,pair.data.revision || undefined)
+        .catch(error => { throw new Error("Dataset: " + error.message); }) : undefined
+    ]);
+    const report = buildWebValidation(inspection,dataset,datasetOnly);
     return Response.json({ ...report, snapshot: issueValidatorSnapshot(report) }, { headers: responseHeaders });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The source could not be inspected.";

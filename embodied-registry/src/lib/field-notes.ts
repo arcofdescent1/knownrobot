@@ -64,7 +64,7 @@ export const fieldNotes: FieldNote[] = [
         ],
       },
     ],
-    primaryAction: { label: "Inspect the pinned ACT PushT assessment →", href: "/assessments/aadarshram-act-pusht-6d403b1" },
+    primaryAction: { label: "Compare the pinned policy and dataset →", href: "/validator?mode=compare&example=act-pusht#web-validator-title" },
     sources: [
       { label: "ACT PushT assessment and manifest", href: "/assessments/aadarshram-act-pusht-6d403b1" },
       { label: "Pinned ACT policy configuration", href: "https://huggingface.co/aadarshram/act_pusht/blob/6d403b142934aaef61fc07f5eec1515c4325751f/config.json" },

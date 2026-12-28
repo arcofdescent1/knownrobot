@@ -1,7 +1,9 @@
+import { inspectDataset, inspectPolicy, compare } from "./inspectors";
 import { z } from "zod";
 import { parseArtifactUrl } from "./artifact-contract";
 
 export const webValidatorRequestSchema = z.object({
+  mode: z.enum(["policy","dataset","compare"]).optional(),
   source_url: z.string().trim().min(1).refine(value => {
     try { parseArtifactUrl(value); return true; } catch { return false; }
   }, "Use a public GitHub repository or Hugging Face model, dataset, or Space URL.").transform(parseArtifactUrl),
@@ -33,7 +35,10 @@ const hasFile = (input: ValidationInput, names: string[]) => input.files.some(fi
 const searchableText = (input: ValidationInput) => input.files.map(file => file.text || "").join("\n").toLowerCase();
 const mentions = (text: string, terms: string[]) => terms.some(term => text.includes(term));
 
-export function buildWebValidation(input: ValidationInput) {
+export function buildWebValidation(input: ValidationInput, paired?: ValidationInput, datasetOnly = input.url.startsWith("https://huggingface.co/datasets/")) {
+  const policy = datasetOnly ? undefined : inspectPolicy(input);
+  const dataset = datasetOnly ? inspectDataset(input) : paired ? inspectDataset(paired) : undefined;
+  const comparison = policy && dataset ? compare(policy,dataset) : undefined;
   const text = searchableText(input);
   const findings: ValidationFinding[] = [
     { code: "source.immutable_revision", group: "Source", status: "found", title: "Immutable source revision", detail: `${input.provider === "github" ? "GitHub" : "Hugging Face"} resolved the source to ${input.revision.slice(0, 12)}.` },
@@ -62,11 +67,22 @@ export function buildWebValidation(input: ValidationInput) {
       ? { code: "evaluation.claims", group: "Evaluation", status: "review", title: "Evaluation claims require evidence review", detail: "Evaluation language was detected. KnownRobot has not executed or independently verified it." }
       : { code: "evaluation.evidence", group: "Evaluation", status: "missing", title: "Evaluation evidence", detail: "No evaluation protocol or results were detected in the approved metadata.", recommendation: "Publish the task, reset procedure, success rule, trial count, failures, and evidence URL." },
   ];
+  if (datasetOnly && dataset) {
+    findings.splice(3);
+    for (const [key, title, value] of [
+      ["version","Dataset format",dataset.version],
+      ["features","Feature schema",dataset.features.length || undefined],
+      ["fps","Frame rate",dataset.fps],
+      ["episodes","Episode count",dataset.episodes]
+    ] as const) findings.push({group:"Dataset",code:"dataset."+key,title,status:value ? "found" : "missing",
+      detail:value ? title+": "+value : "Not declared in the inspected metadata.",recommendation:value ? undefined : "Check the dataset revision and meta/info.json."});
+  }
   const found = findings.filter(item => item.status === "found").length;
   const missing = findings.filter(item => item.status === "missing").length;
   const review = findings.length - found - missing;
   const score = Math.round((found / findings.length) * 100);
   return {
+    policy,dataset,comparison,
     schema: "knownrobot-web-validation/1.0" as const,
     source: { provider: input.provider, repository: input.repository, url: input.url, revision: input.revision, revision_url: input.revisionUrl },
     artifact: { title: input.title, summary: input.summary, license: input.license || null },

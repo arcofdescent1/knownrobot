@@ -396,3 +396,41 @@ test("email signup offers code confirmation with the pending return path", () =>
   assert.match(page,/autoComplete="one-time-code"/);
   assert.match(page,/name="next"/);
 });
+
+function exampleInput(config, dataset=false) {
+  const url="https://huggingface.co/"+(dataset?"datasets/":"")+"example/robot";
+  return {url,provider:"huggingface",repository:"example/robot",revision:"a".repeat(40),revisionUrl:url+"/tree/"+"a".repeat(40),title:"Demo",summary:"",license:"",
+    files:[{path:dataset?"meta/info.json":"config.json",text:JSON.stringify(config)}]};
+}
+const examplePolicy=exampleInput({type:"act",fps:20,input_features:{"observation.image":{type:"VISUAL",shape:[3,96,96]}},output_features:{action:{shape:[2]}}});
+const exampleData=exampleInput({codebase_version:"v3.0",fps:10,features:{"observation.image":{dtype:"video",shape:[96,96,3]},action:{shape:[2]}}},true);
+test("policy inspector reads modern and legacy shapes and only ordinary package specs",()=>{
+  const input=exampleInput({type:"act",input_shapes:{state:[6]},output_shapes:{action:[6]}});
+  input.files.push({path:"requirements.txt",text:"lerobot==1.0\nhttps://example.org/foo"});
+  const p=buildWebValidation(input).policy;
+  assert.equal(p.architecture,"act");
+  assert.deepEqual(p.dependencies,["lerobot==1.0"]);
+  assert.deepEqual(p.features.map(f=>f.shape),[[6],[6]]);
+});
+test("dataset coverage excludes policy checks",()=>{
+  const result=buildWebValidation(exampleData);
+  assert.equal(result.dataset.version,"v3.0");
+  assert.ok(!result.policy && !result.findings.some(f=>f.group==="Policy"));
+  assert.equal(result.dataset.features[0].visual,true);
+});
+test("compare identifies layout, shape agreement and timing differences",()=>{
+  const {comparison}=buildWebValidation(examplePolicy,exampleData);
+  assert.deepEqual(comparison.map(r=>r.status),["review","match","review"]);
+});
+test("missing schema stays unknown, unlike conflicting dimensions and absent keys",()=>{
+  const data=exampleInput({features:{action:{shape:[6]}}},true);
+  assert.deepEqual(buildWebValidation(examplePolicy,data).comparison.map(r=>r.status),["mismatch","mismatch","unknown"]);
+  data.files[0].text="{";
+  const missing=buildWebValidation(examplePolicy,data);
+  assert.ok(missing.comparison.every(r=>r.status==="unknown"));
+  assert.ok(missing.dataset.warnings.length);
+});
+test("a truncated feature list cannot prove a missing key",()=>{
+  const data=exampleInput({features:Object.fromEntries(Array.from({length:55},(_,i)=>[String(i),{shape:[1]}]))},true);
+  assert.equal(buildWebValidation(examplePolicy,data).comparison[0].status,"unknown");
+});
