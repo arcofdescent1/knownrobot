@@ -64,6 +64,7 @@ export default async function ArtifactPage({ params, searchParams }: PageProps<"
       canManage ||= canCorrect;
     }
   }
+  const pinned = catalog.find(record=>record.slug===slug);
   const dataset = result.artifact.artifact_type === "dataset" ? result.artifact : null;
   return <><SiteHeader /><main className="artifact-workspace">
     {dataset?.summary && <StructuredData value={{
@@ -76,8 +77,9 @@ export default async function ArtifactPage({ params, searchParams }: PageProps<"
       sameAs: dataset.source_url,
     }}/>}
     <ArtifactWorkspace artifact={result.artifact} tab={tab} userId={user?.id} following={following} canManage={canManage} canCorrect={canCorrect} teams={teams} collections={collections} publishedEvaluations={publishedEvaluations} claims={result.claims} revisions={result.revisions} contributions={result.contributions} attempts={result.attempts} relations={result.relations} placements={result.placements} threads={threads} />
-    {tab==="overview" && catalog.some(r=>r.slug===slug) && <section className="editorial-section">
+    {tab==="overview" && pinned && <section className="editorial-section">
       <div><h2>Inspect this revision</h2>
+      <p>Editorial source · <a href={pinned.url+"/blob/"+pinned.pin+"/"+pinned.path}>{pinned.path} at {pinned.pin.slice(0,12)} ↗</a></p>
       <p><Link className="primary-link" href={"/validator?mode="+(dataset?"dataset":"policy")+"&example="+slug+"#web-validator-title"}>Open pinned {dataset?"dataset":"policy"} inspector →</Link></p>
       {troubleshooting.filter(n=>n.related?.some(r=>r.href==="/artifacts/"+slug)).map(n=><p key={n.slug}><Link href={"/field-notes/"+n.slug}>{n.title} →</Link></p>)}
       </div>
