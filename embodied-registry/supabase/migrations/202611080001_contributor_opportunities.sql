@@ -141,7 +141,7 @@ select 'independent-evidence-' || a.slug,a.id,'Independent evidence for ' || a.t
   '["Exact artifact revision","Hardware and calibration state","Software and controller configuration","Observed outcome with a public log, video, dataset, or report"]'::jsonb,
   a.imported_by
 from public.artifacts a
-where a.artifact_type in ('policy','dataset','software','repository')
+where a.imported_by is not null and a.artifact_type in ('policy','dataset','software','repository')
 order by a.updated_at desc
 limit 3
 on conflict (slug) do nothing;

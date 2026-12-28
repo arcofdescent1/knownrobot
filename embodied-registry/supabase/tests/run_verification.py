@@ -44,6 +44,7 @@ def main() -> None:
             "'Graph backfill preserves exact published records and reviewed snapshots'); "
             "SELECT verification_test.assert_true((SELECT count(*) FROM public.evaluation_graph)="
             "(SELECT count(*) FROM public.evaluations),'Graph backfill includes every legacy evaluation')"], check=True)
+        subprocess.run(db + ["-f", str(root / "tests/network.sql")], check=True)
         subprocess.run(db + ["-f", str(root / "tests/identity.sql")], check=True)
         subprocess.run(db + ["-f", str(root / "tests/compatibility_graph.sql")], check=True)
         subprocess.run(db + ["-f", str(root / "tests/external_assessments.sql")], check=True)
