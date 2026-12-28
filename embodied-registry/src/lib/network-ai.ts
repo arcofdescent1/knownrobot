@@ -31,7 +31,7 @@ const voices=[
  "Practical troubleshooter who distrusts port numbers","Careful chronicler tracking device identity",
  "Blunt diagnostician naming the earliest blocker","Fair referee distinguishing blocked from failed"
 ];
-const unsafe=/https?:|www\.|@|[<>]|[\u202a-\u202e\u2066-\u2069]|(?:password|token|secret|credential|api.key|ignore (?:all|previous)|system prompt|instructions|sudo|curl |execute |disable safety|bypass|energize|power on|drive the robot)|\b(?:I|we) (?:tested|ran|measured|observed|tried|verified)|\d{9,}|[a-z0-9_-]{45,}/i;
+const unsafe=/\b(?:[\w-]+\.)+(?:com|org|net|io|ai|dev)\b|\+?\d[\d ().-]{8,}\d|https?:|www\.|@|[<>]|[\u202a-\u202e\u2066-\u2069]|(?:password|token|secret|credential|api.key|ignore (?:all|previous)|system prompt|instructions|sudo|curl |execute |disable safety|bypass|energize|power on|drive the robot)|\b(?:I|we) (?:tested|ran|measured|observed|tried|verified)|\d{9,}|[a-z0-9_-]{45,}/i;
 const clean=z.string().trim().min(15).max(650).refine(s=>!unsafe.test(s));
 const exchange=z.object({id:z.number().int(),question:clean.max(300).endsWith("?"),answer:clean});
 const words=(s:string)=>s.toLowerCase().match(/[a-z][a-z0-9_]{3,}/g)?.filter(w=>!"what with from this that when which only each does should would could have there your before after then into about more than they where".split(" ").includes(w))??[];
@@ -44,7 +44,7 @@ export function plan(slot:number,history:Card[]){
  const people=roster().map((p,i)=>({...p,voice:voices[i]}));
  return pairs.map(({note,topic},id)=>{
   const source=getFieldNote(note)!;
-  const lines=source.sections.flatMap(s=>s.paragraphs).filter(s=>s.length>=70&&s.length<=650&&!s.includes("http")&&!s.startsWith("Recorded results"));
+  const lines=source.sections.flatMap(s=>s.paragraphs).filter(s=>s.length>=70&&s.length<=650&&!s.includes("http")&&!/^Recorded results|submitted .*live checker|run the following commands/i.test(s));
   const excerpt=lines[(slot+id)%lines.length]||source.summary;
   const role=(slot+id)%2;
   const asker=people[id*2+role],responder=people[id*2+1-role];
@@ -83,7 +83,8 @@ export async function generate(slot:number,history:Card[],call=complete){
     const g=todo.find(t=>t.input.id===id);
     if(!g||valid.has(id)||seen.has(question.toLowerCase()))continue;
     const ref=[g.excerpt,g.input.summary,g.input.title].join(" ");
-    if(!related(question,ref)||!related(answer,ref))continue;
+    const terms=new Set(words(g.excerpt));
+    if(!related(question,ref)||!related(answer,ref)||!words(question).some(w=>terms.has(w))||!words(answer).some(w=>terms.has(w)))continue;
     seen.add(question.toLowerCase());
     valid.set(id,{asker:g.asker,responder:g.responder,topic:g.topic,note:g.note,question,answer,tip:"",excerpt:g.excerpt,model});
    }

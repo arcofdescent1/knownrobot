@@ -27,3 +27,14 @@ test("thread text is limited to public content and responses must fit the contex
  });
  assert.equal(r.id,t.id);
 });
+
+test("repeats are rejected and the model cannot replace attribution",async()=>{
+ const fake=async(_,batch)=>({items:batch.map(x=>({
+  id:x.id,question:"What would you check for "+x.title+" based on "+x.excerpt.slice(0,85)+"?",
+  answer:"Compare with the recorded detail here. "+x.excerpt.slice(0,85),note:"invented-source"
+ }))});
+ const cards=await generate(41631,[],fake);
+ assert.equal(cards.length,25);
+ assert.deepEqual(cards.map(c=>c.note),plan(41631,[]).map(x=>x.note));
+ await assert.rejects(generate(41631,cards,fake),/invalid_batch/);
+});
