@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {db,expiry,digest,generate,resource,privateHeaders} from "@/lib/mcp-auth";
+import {db,expiry,digest,generate,resource,matchesResource,privateHeaders} from "@/lib/mcp-auth";
 export async function POST(req:Request){
  const invalid=(error="invalid_request")=>Response.json({error},{status:400,headers:privateHeaders});
  if(!req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")||Number(req.headers.get("content-length"))>8192)return invalid();
@@ -22,7 +22,7 @@ export async function POST(req:Request){
    return issued(data,3600);
  }
  const verifier=q.get("code_verifier")||"",code=q.get("code")||"";
- if(grant!=="authorization_code"||q.get("resource")!==resource||
+ if(grant!=="authorization_code"||!matchesResource(q)||
  !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)||!/^kr_[-_A-Za-z0-9]{43}$/.test(code))return invalid();
  const challenge=createHash("sha256").update(verifier).digest("base64url");
 

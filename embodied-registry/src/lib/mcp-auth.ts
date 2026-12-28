@@ -32,9 +32,10 @@ export async function authenticate(header:string){
 export function selected(form:FormData){
  return scopes.filter(s=>form.getAll("permission").includes(s));
 }
+export const directoryCallback="https://chatgpt.com/connector/oauth/Ng3TUhJo_IF3";
 const hosted=new Set([
  "https://chatgpt.com/connector_platform_oauth_redirect",
- "https://chatgpt.com/connector/oauth/Ng3TUhJo_IF3",
+ directoryCallback,
  "https://claude.ai/api/mcp/auth_callback",
  "https://claude.com/api/mcp/auth_callback",
  ... (process.env.MCP_HOSTED_CALLBACKS||"").split(",").map(x=>x.trim()).filter(x=>/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_/-]+$/.test(x)&&URL.canParse(x)&&new URL(x).href===x)
@@ -54,6 +55,13 @@ export function authorization(q:URLSearchParams){
  const requested=(q.get("scope")||scopes.join(" ")).split(" ");
  if([...q.keys()].some(k=>q.getAll(k).length>1)||q.get("response_type")!=="code"||!acceptableCallback(callback)||
    q.get("client_id")!==clientId(callback)||q.get("code_challenge_method")!=="S256"||!/^[-_A-Za-z0-9]{43}$/.test(challenge)||
-   !state||state.length>512||q.get("resource")!==resource||requested.some(s=>!scopes.includes(s)))return null;
+   !state||state.length>(callback===directoryCallback?4096:512)||!matchesResource(q)||requested.some(s=>!scopes.includes(s)))return null;
  return {callback,challenge,state,requested};
+}
+
+// The directory scanner omits resource. Its registered callback and client
+// are bound to this single account endpoint. Reject explicit mismatches.
+export function matchesResource(q:URLSearchParams){
+ return q.get("resource")===resource||(!q.has("resource")&&
+  q.get("redirect_uri")===directoryCallback&&q.get("client_id")===clientId(directoryCallback));
 }
