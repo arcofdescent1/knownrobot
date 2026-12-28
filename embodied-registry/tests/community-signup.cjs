@@ -26,6 +26,11 @@ const api=http.createServer(async(req,res)=>{
  const payload=body?JSON.parse(body):{};
  const args=new URL(req.url,"http://localhost").searchParams;
  const single=req.headers.accept?.includes("object+json");
+ if(path==="/rest/v1/rpc/mcp_adoption")value={observed:4,repeat:2,tools:[
+   {segment:"client",tool:"search_evidence",calls:10,errors:1,days:3,avg_ms:150},
+   {segment:"qa",tool:"inspect_policy",calls:2,errors:2,days:1,avg_ms:10}
+ ]};
+ if(path==="/rest/v1/traffic_counts")value=[{channel:"github",event:"mcp_contribute",hits:3}];
  if(path==="/rest/v1/contributor_sources")attribution.push(payload);
  if(path==="/rest/v1/discussion_posts"){
    if(req.method==="POST"){
@@ -77,7 +82,7 @@ const api=http.createServer(async(req,res)=>{
 });
 (async()=>{
  const url=await listen(api);
- Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_ANON_KEY:"local",SUPABASE_SERVICE_ROLE_KEY:"local",KNOWNROBOT_EMAIL_AUTH_READY:"true",NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"development",RESEND_API_KEY:""});
+ Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_ANON_KEY:"local",SUPABASE_SERVICE_ROLE_KEY:"local",KNOWNROBOT_EMAIL_AUTH_READY:"true",NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"development",RESEND_API_KEY:"",KNOWNROBOT_OPERATOR_EMAILS:helper.email});
  const server=http.createServer();
  const host=await listen(server);
  const app=require("next")({dev:true,webpack:true,hostname:"127.0.0.1",port:server.address().port});
@@ -178,6 +183,16 @@ const api=http.createServer(async(req,res)=>{
   await p.getByText("Yes, compare the reset frames first.").waitFor();
   assert.equal(messages.length,2);
   console.log("PASS shared work, private request, recipient approval and private reply");
+  await p.goto(host+"/operator/mcp");
+  await p.waitForURL(host+"/dashboard");
+  await second.goto(host+"/operator/mcp");
+  await second.getByRole("heading",{name:"MCP adoption"}).waitFor();
+  const report=await second.locator("main").innerText();
+  assert.match(report,/2 of 4 opt-in installations/);
+  assert.match(report,/10 calls · 1 failures · 90.0% success/);
+  assert.match(report,/2 calls · 2 failures · 0.0% success/);
+  assert.match(report,/github · 0 setup · 3 discussion/);
+  console.log("PASS operator MCP adoption, referral totals, QA isolation and non-operator redirect");
  }catch(e){console.log(p.url(),(await p.locator("body").innerText().catch(()=>"")).slice(-380));throw e}
  finally{await browser.close();server.close();api.close();await app.close()}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
