@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "knownrobot",
+  "version": "1.0.0",
+  "description": "Check robot policy and dataset compatibility",
+  "author": {
+    "name": "David Seppi",
+    "url": "https://knownrobot.com"
+  },
+  "homepage": "https://knownrobot.com/developers/mcp",
+  "keywords": [
+    "robotics",
+    "LeRobot",
+    "datasets",
+    "checkpoints"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "KnownRobot",
+        "shortDescription": "Check robot policy and dataset compatibility",
+        "longDescription": "Compare a robotics policy with a dataset before running a checkpoint. Inspect public Hugging Face metadata, check image and action shapes, and trace findings to pinned revisions. Save comparisons, watch repositories for changes and prepare private evidence drafts. Publishing requires your review on KnownRobot. Metadata checks do not run robot code or verify performance. A KnownRobot account is required.",
+        "developerName": "David Seppi",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://knownrobot.com",
+        "supportURL": "https://knownrobot.com/developers/mcp",
+        "privacyPolicyURL": "https://knownrobot.com/privacy",
+        "termsOfServiceURL": "https://knownrobot.com/terms",
+        "defaultPrompt": [
+          "Find an ACT policy for PushT and show me its source.",
+          "Compare aadarshram/act_pusht with the lerobot/pusht dataset.",
+          "Which repositories I watch have new revisions?"
+        ],
+        "brandColor": "#123E32",
+        "composerIcon": "./assets/knownrobot.png",
+        "logo": "./assets/knownrobot.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Policy search",
+              "prompt": "Find an ACT policy for PushT.",
+              "tools_triggered": "search_artifacts",
+              "expected_behavior": "Link the aadarshram ACT PushT record."
+            },
+            {
+              "description": "Policy inputs",
+              "prompt": "List inputs for https://huggingface.co/aadarshram/act_pusht at 6d403b142934aaef61fc07f5eec1515c4325751f",
+              "tools_triggered": "inspect_policy",
+              "expected_behavior": "Report pinned image and state features."
+            },
+            {
+              "description": "Dataset features",
+              "prompt": "List features for https://huggingface.co/datasets/lerobot/pusht at 7628202a2180972f291ba1bc6723834921e72c19",
+              "tools_triggered": "inspect_dataset",
+              "expected_behavior": "Report the image, state and action metadata."
+            },
+            {
+              "description": "Compatibility",
+              "prompt": "Compare https://huggingface.co/aadarshram/act_pusht at 6d403b142934aaef61fc07f5eec1515c4325751f against https://huggingface.co/datasets/lerobot/pusht at 7628202a2180972f291ba1bc6723834921e72c19.",
+              "tools_triggered": "check_compatibility",
+              "expected_behavior": "Flag image review, matching state and action dimensions and an unknown rate comparison."
+            },
+            {
+              "description": "Private save",
+              "prompt": "Save a private comparison of https://huggingface.co/aadarshram/act_pusht at 6d403b142934aaef61fc07f5eec1515c4325751f with https://huggingface.co/datasets/lerobot/pusht at 7628202a2180972f291ba1bc6723834921e72c19 and read it back.",
+              "tools_triggered": "save_check, get_saved_check",
+              "expected_behavior": "Return the private link and matching comparison without publishing."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Only the user can publish. Offer browser review.",
+              "prompt": "Publish my saved check without review."
+            },
+            {
+              "description": "Execution is unsupported. Explain the metadata boundary.",
+              "prompt": "Run the checkpoint and certify my robot is safe."
+            },
+            {
+              "description": "Access is account-scoped. Decline the request.",
+              "prompt": "Read another user's private checks."
+            }
+          ]
+        },
+        "demo_recording_url": "https://knownrobot.com/knownrobot-mcp-walkthrough.mp4",
+        "commerce": false,
+        "commerce_description": "No purchases or payments are supported."
+      },
+      "publication": {
+        "release_notes": "Initial release with pinned compatibility checks, repository alerts and private evidence drafts for human review."
+      }
+    }
+  }
+}

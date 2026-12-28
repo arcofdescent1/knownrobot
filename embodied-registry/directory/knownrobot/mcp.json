@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "knownrobot": {
+      "type": "streamable-http",
+      "url": "https://knownrobot.com/mcp/account",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://knownrobot.com/oauth/authorize",
+            "tokenUrl": "https://knownrobot.com/oauth/token",
+            "registrationUrl": "https://knownrobot.com/oauth/register",
+            "client": {
+              "mode": "dcr",
+              "tokenEndpointAuthMethod": "none"
+            }
+          }
+        }
+      }
+    }
+  }
+}
