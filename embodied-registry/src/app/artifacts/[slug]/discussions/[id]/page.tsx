@@ -1,3 +1,5 @@
+import { getFieldNote } from "@/lib/field-notes";
+import { EditorialUpdate } from "@/components/editorial-update";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -14,25 +16,31 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return pageMetadata(`/artifacts/${slug}/discussions/${id}`, `${result.thread.title} — Known Robot discussion`, result.thread.body.slice(0, 155));
 }
 export default async function ThreadPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
-  const { slug, id } = await params; const result = await readDiscussionThread(id); if (!result) notFound();
-  const artifact = one(result.thread.artifacts as { id: string; slug: string; title: string } | null); if (!artifact || artifact.slug !== slug) notFound();
+  return <ThreadContent {...await params}/>;
+}
+async function ThreadContent({slug,id}:{slug:string;id:string}) { const result = await readDiscussionThread(id); if (!result) notFound();
+  const artifact = one(result.thread.artifacts as { id: string; slug: string; title: string } | null); if (artifact ? artifact.slug !== slug : !!slug) notFound();
+  const note = result.thread.field_note_slug ? getFieldNote(result.thread.field_note_slug) : undefined;
+  const path = (slug ? "/artifacts/"+slug : "")+"/discussions/"+id;
+  const login = "/login?next="+encodeURIComponent(path+"#reply-to-discussion");
   const author = one(result.thread.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null);
   const publisher = one(result.thread.publisher as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null);
   const session = await getSessionClient(); const user = session ? (await session.auth.getUser()).data.user : null;
+  const needsHandle=user && !(await session?.from("profiles").select("handle").eq("id",user.id).maybeSingle())?.data?.handle;
   return <><SiteHeader /><main className="editorial-page evidence-page">
     <p className="eyebrow">{result.thread.kind.replaceAll("_", " ")} · {result.thread.status.replace("_", " ")}</p>
-    <h1>{result.thread.title}</h1><p><Link href={`/artifacts/${slug}?tab=discussions`}>← All {artifact.title} discussions</Link></p>
-    <article className="discussion-root"><p>{result.thread.body}</p>{result.thread.desired_outcome ? <aside className="boundary-note"><strong>Desired outcome:</strong> {result.thread.desired_outcome}</aside> : null}<p>Started by {author?.handle ? <Link href={`/people/${author.handle}`}>{author.display_name || author.handle}</Link> : publisher?.display_name || publisher?.handle || "contributor"} on {new Date(result.thread.created_at).toLocaleString("en-US")}</p></article>
-    <section><h2>Public contributions</h2><ol className="discussion-posts">{result.posts.map(post => {
+    <h1>{result.thread.title}</h1><p>{artifact ? <Link href={`/artifacts/${slug}?tab=discussions`}>← All {artifact.title} discussions</Link> : <Link href="/discussions">← All discussions</Link>}{note && <> · <Link href={"/field-notes/"+note.slug}>{note.title}</Link></>}</p>
+    <article className="discussion-root"><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{result.thread.body}</p>{result.thread.desired_outcome ? <aside className="boundary-note"><strong>Desired outcome:</strong> {result.thread.desired_outcome}</aside> : null}<p>Started by {author?.handle ? <Link href={`/people/${author.handle}`}>{author.display_name || author.handle}</Link> : publisher?.display_name || publisher?.handle || "contributor"} on {new Date(result.thread.created_at).toLocaleString("en-US")}</p></article>
+    <EditorialUpdate id={id}/><section><h2>Public contributions</h2><ol className="discussion-posts">{result.posts.map(post => {
       const person = one(post.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null);
       return <li key={post.id} id={`post-${post.id}`} className={post.parent_id ? "nested-reply" : undefined}>
         {post.parent_id ? <p className="reply-context">Replying to <a href={`#post-${post.parent_id}`}>an earlier contribution</a></p> : null}
         <p>{post.body}</p><p>— {person?.handle ? <Link href={`/people/${person.handle}`}>{person.display_name || person.handle}</Link> : "contributor"}, {new Date(post.created_at).toLocaleString("en-US")}</p>
-        {user && result.thread.status !== "closed" ? <details><summary>Reply to this contribution</summary><DiscussionReplyForm threadId={id} parentId={post.id} /></details> : null}
+        {user && !needsHandle && result.thread.status !== "closed" ? <details><summary>Reply to this contribution</summary><DiscussionReplyForm threadId={id} parentId={post.id} /></details> : null}
       </li>;
-    })}</ol>{!result.posts.length ? <ActionEmptyState compact title="Add the first useful response" description="Share a source, clarify the setup, or turn this question into a concrete next step for the artifact." actionHref={user && result.thread.status !== "closed" ? "#reply-to-discussion" : "/login"} actionLabel={user && result.thread.status !== "closed" ? "Write a response" : "Sign in to respond"}/> : null}<div id="reply-to-discussion">{user && result.thread.status !== "closed" ? <DiscussionReplyForm threadId={id} /> : user ? <p>This discussion is closed.</p> : <p><Link href="/login">Sign in</Link> to reply.</p>}</div></section>
-    {user ? <section id="request-status"><h2>Request status</h2><p>The requester or a verified artifact maintainer can update this lifecycle. History remains public.</p><DiscussionStatusForm threadId={id} current={result.thread.status} />{author?.handle && result.thread.author_id !== user.id ? <><h3>Coordinate privately</h3><p>Private coordination requires this contributor to accept. Conclusions and evidence should return to the public thread.</p><MessageRequestForm artifactId={result.thread.artifact_id} recipientHandle={author.handle} /></> : null}</section> : null}
-    <section><h2>Status history</h2>{result.history.map(item => { const person = one(item.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null); return <p key={item.id}><strong>{item.from_status || "created"} → {item.to_status}</strong> by {person?.display_name || person?.handle || "contributor"}{item.note ? ` — ${item.note}` : ""}</p>; })}{!result.history.length ? <ActionEmptyState compact title="Keep the request moving" description="The first status update records whether this request is being investigated, answered, or resolved." actionHref={user ? "#request-status" : "/login"} actionLabel={user ? "Update request status" : "Sign in to participate"}/> : null}</section>
+    })}</ol>{!result.posts.length ? <ActionEmptyState compact title="Add the first useful response" description="Share a source, clarify the setup, or turn this question into a concrete next step for the artifact." actionHref={user && result.thread.status !== "closed" ? "#reply-to-discussion" : login} actionLabel={user && result.thread.status !== "closed" ? "Write a response" : "Sign in to respond"}/> : null}<div id="reply-to-discussion">{needsHandle ? <Link href={"/settings/profile?next="+encodeURIComponent(path+"#reply-to-discussion")}>Choose a public handle to reply</Link> : user && result.thread.status !== "closed" ? <DiscussionReplyForm threadId={id} /> : user ? <p>This discussion is closed.</p> : <p><Link href={login}>Sign in</Link> to reply.</p>}</div></section>
+    {user ? <section id="request-status"><h2>Request status</h2><p>The requester or a verified artifact maintainer can update this lifecycle. History remains public.</p><DiscussionStatusForm threadId={id} current={result.thread.status} />{artifact && author?.handle && result.thread.author_id !== user.id ? <><h3>Coordinate privately</h3><p>Private coordination requires this contributor to accept. Conclusions and evidence should return to the public thread.</p><MessageRequestForm artifactId={result.thread.artifact_id} recipientHandle={author.handle} /></> : null}</section> : null}
+    <section><h2>Status history</h2>{result.history.map(item => { const person = one(item.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null); return <p key={item.id}><strong>{item.from_status || "created"} → {item.to_status}</strong> by {person?.display_name || person?.handle || "contributor"}{item.note ? ` — ${item.note}` : ""}</p>; })}{!result.history.length ? <ActionEmptyState compact title="Keep the request moving" description="The first status update records whether this request is being investigated, answered, or resolved." actionHref={user ? "#request-status" : login} actionLabel={user ? "Update request status" : "Sign in to participate"}/> : null}</section>
   </main></>;
 }
 

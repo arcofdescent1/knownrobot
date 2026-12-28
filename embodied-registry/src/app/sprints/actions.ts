@@ -1,5 +1,6 @@
 "use server";
 
+import { sprint, currentSprintView } from "@/lib/sprints";
 import { revalidatePath } from "next/cache";
 import { requireIdentity } from "@/lib/supabase/session";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ export async function submitSprintApplication(_: SprintApplicationState, form: F
     if (!profile.data?.handle) return fail("Complete your public contributor profile before applying.");
     const parsed = sprintApplicationSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) return fail(parsed.error.issues[0]?.message || "Review the application fields.");
+    if (!currentSprintView().applicationsOpen || parsed.data.sprint_id !== sprint.id) return fail("This sprint is not accepting applications.");
     const service = getServiceSupabaseClient();
     if (!service) return fail("Sprint applications are temporarily unavailable.");
     const saved = await service.from("sprint_applications").upsert({

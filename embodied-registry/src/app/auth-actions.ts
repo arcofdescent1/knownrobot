@@ -8,10 +8,7 @@ import { emailSchema, loginSchema, passwordUpdateSchema, resetRequestSchema, sig
 
 const fail = (message: string): AuthActionState => ({ ok: false, message });
 const success = (message: string): AuthActionState => ({ ok: true, message });
-function safeNext(value: FormDataEntryValue | null) {
-  const next = typeof value === "string" ? value : "/dashboard";
-  return next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/[\t\r\n]/.test(next) ? next : "/dashboard";
-}
+import {safeReturn as safeNext} from "@/lib/return-path";
 async function origin() {
   if (process.env.NODE_ENV === "production") return "https://knownrobot.com";
   const incoming = await headers();

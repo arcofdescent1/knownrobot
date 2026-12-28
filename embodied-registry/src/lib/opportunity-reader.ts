@@ -1,4 +1,5 @@
 import "server-only";
+import { acceptsClinic } from "./clinic-window";
 import { getPublicSupabaseClient } from "./supabase/server";
 
 export async function listOpportunities(){
@@ -17,7 +18,7 @@ export async function listOpportunities(){
     });
     throw new Error("Contributor opportunities are temporarily unavailable.");
   }
-  return {clinics:clinics.data||[],bounties:bounties.data||[],reviews:(reviews.data||[]).filter(row=>!row.artifact_claims?.length)};
+  return {clinics:(clinics.data||[]).filter(row=>acceptsClinic(row)),bounties:bounties.data||[],reviews:(reviews.data||[]).filter(row=>!row.artifact_claims?.length)};
 }
 
 export async function readBounty(slug:string){

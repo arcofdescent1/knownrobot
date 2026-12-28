@@ -23,10 +23,10 @@ export default async function SprintsPage() {
     <SiteHeader />
     <main className="sprints-page">
       <section className="sprint-hero">
-        <div className="sprint-status">{applicationsOpen ? "Applications open" : state.status}</div>
+        <div className="sprint-status">{applicationsOpen ? "Applications open" : "Applications closed"}</div>
         <p className="kicker">REPRODUCTION {sprint.id.toUpperCase()}</p>
         <h1>Reproduce one policy.<br/><em>Publish what happens.</em></h1>
-        <p className="editorial-deck">Join a focused two-week collaboration around a pinned ACT policy for SO-101. Successful, failed, blocked, and unsafe attempts all improve the shared record.</p>
+        <p className="editorial-deck">A proposed two-week collaboration around a pinned ACT policy for SO-101. Successful, failed, blocked, and unsafe attempts all improve the shared record.</p>
         <div className="sprint-value-grid" aria-label="Participant value and commitment">
           <div><span>Artifact</span><strong>{sprint.title}</strong><small>Immutable upstream revision</small></div>
           <div><span>You contribute</span><strong>One bounded role</strong><small>Run, independently review, or coordinate</small></div>
@@ -34,13 +34,13 @@ export default async function SprintsPage() {
           <div><span>Commitment</span><strong>Two weeks</strong><small>Shared protocol, async updates, and published outcome</small></div>
         </div>
         <div className="sprint-hero-actions">
-          <a className="primary-link sprint-apply" href="#apply">Apply to join the sprint</a>
+          {applicationsOpen ? <a className="primary-link sprint-apply" href="#apply">Apply to join the sprint</a> : <Link className="primary-link" href="/discussions/new?kind=reproduction_request">Request a reproduction</Link>}
           <a href="/reproduction-sprints.ics">Add provisional dates to calendar ↓</a>
         </div>
       </section>
 
       <section className="sprint-readiness" aria-labelledby="readiness">
-        <div><p className="section-number">READINESS · ONE HONEST STATUS</p><h2 id="readiness">{state.ready ? "Ready for confirmed kickoff" : "Recruiting before kickoff"}</h2><p>Applications are open. An application is private and does not become a public commitment until the participant, configuration, protocol, reviewer, and event lead are confirmed.</p></div>
+        <div><p className="section-number">READINESS · ONE HONEST STATUS</p><h2 id="readiness">{state.ready ? "Ready for confirmed kickoff" : applicationsOpen ? "Recruiting before kickoff" : "Kickoff unconfirmed"}</h2><p>{applicationsOpen ? "Applications are open." : "No applications are being accepted."} An application is private and does not become a public commitment until the participant, configuration, protocol, reviewer, and event lead are confirmed.</p></div>
         <div className="readiness-progress">
           <div><strong>{sprint.teams.length}/3</strong><span>minimum teams confirmed</span></div>
           <div><strong>{sprint.reviewers.length}/2</strong><span>independent reviewers confirmed</span></div>
@@ -62,12 +62,12 @@ export default async function SprintsPage() {
       <section className="sprint-timeline"><p className="section-number">03 / PROVISIONAL SCHEDULE · AMERICA/DENVER</p><h2>Every milestone has an accountable gate.</h2><ol>{Object.entries(sprint.schedule).map(([key, value]) => <li key={key}><time dateTime={value}>{date(value)}</time><strong>{({ applicationsOpen: "Applications open", applicationsClose: "Applications close", freeze: "Roster + protocol freeze", kickoff: "Kickoff — only if ready", evidence: "Every team outcome due", review: "Independent review due", results: "Public results session", report: "Joint report + improvements" } as Record<string, string>)[key]}</strong><span>{key === "freeze" || key === "kickoff" ? "Only proceeds after the readiness gate passes." : "Tracked in the public operating record."}</span></li>)}</ol></section>
 
       <section className="sprint-application" id="apply" aria-labelledby="apply-title">
-        <div><p className="section-number">04 / NATIVE APPLICATION</p><h2 id="apply-title">Choose one useful role.</h2><p>Apply without leaving KnownRobot. Applications remain private during review. Accepted participants explicitly approve the configuration and profile details that become public.</p><ul><li><strong>Team:</strong> run and document a physical or simulated attempt.</li><li><strong>Reviewer:</strong> independently inspect another team&apos;s protocol and evidence.</li><li><strong>Event lead:</strong> coordinate gates, dates, and the public results loop.</li></ul></div>
+        <div><p className="section-number">04 / NATIVE APPLICATION</p><h2 id="apply-title">Choose one useful role.</h2><p>Applications remain private during review. Accepted participants explicitly approve the configuration and profile details that become public.</p><ul><li><strong>Team:</strong> run and document a physical or simulated attempt.</li><li><strong>Reviewer:</strong> independently inspect another team&apos;s protocol and evidence.</li><li><strong>Event lead:</strong> coordinate gates, dates, and the public results loop.</li></ul></div>
         <div className="sprint-application-panel">
-          {!applicationsOpen ? <div className="form-notice"><h3>Applications are currently closed.</h3><p>Browse <Link href="/discussions?kind=reproduction_request">open reproduction requests</Link> to contribute now.</p></div>
-            : application ? <div className="application-receipt"><p className="eyebrow">Application received</p><h3>{application.role.replaceAll("_", " ")}</h3><p>Status: <strong>{application.status}</strong></p><p>Last updated {new Date(application.updated_at).toLocaleDateString("en-US")}.</p><p>Your application is not a public commitment until KnownRobot confirms the roster and you approve the final protocol.</p><details><summary>Update this application</summary><SprintApplicationForm sprintId={sprint.id} /></details></div>
+          {!applicationsOpen && !application ? <div className="form-notice"><h3>Applications are currently closed.</h3><p>Browse <Link href="/discussions?kind=reproduction_request">open reproduction requests</Link> to contribute now.</p></div>
+            : application ? <div className="application-receipt"><p className="eyebrow">Application received</p><h3>{application.role.replaceAll("_", " ")}</h3><p>Status: <strong>{application.status}</strong></p><p>Last updated {new Date(application.updated_at).toLocaleDateString("en-US")}.</p><p>Your application is not a public commitment until KnownRobot confirms the roster and you approve the final protocol.</p>{applicationsOpen && <details><summary>Update this application</summary><SprintApplicationForm sprintId={sprint.id} /></details>}</div>
             : user ? <SprintApplicationForm sprintId={sprint.id} />
-            : <div className="form-notice"><h3>Sign in to apply</h3><p>Your account keeps the application attributable and lets you return to its status. Application details remain private unless you are accepted and consent to publication.</p><Link className="primary-link" href="/login">Sign in and continue →</Link><p>New to KnownRobot? <Link href="/signup">Create an account</Link>.</p></div>}
+            : <div className="form-notice"><h3>Sign in to apply</h3><p>Your account keeps the application attributable and lets you return to its status. Application details remain private unless you are accepted and consent to publication.</p><Link className="primary-link" href="/login?next=%2Fsprints%23apply">Sign in and continue →</Link><p>New to KnownRobot? <Link href="/signup?next=%2Fsprints%23apply">Create an account</Link>.</p></div>}
         </div>
       </section>
 

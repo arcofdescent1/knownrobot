@@ -12,7 +12,8 @@ export const discussionKindSchema = z.enum([
 
 const requestKinds = new Set(["reproduction_request", "evidence_request"]);
 export const discussionThreadSchema = z.object({
-  artifact_id: z.uuid(),
+  artifact_id: z.uuid().nullable(),
+  field_note_slug: z.string().regex(/^[a-z0-9-]+$/).max(180).optional(),
   kind: discussionKindSchema,
   title: z.string().trim().min(8).max(180),
   body: z.string().trim().min(40).max(5000),

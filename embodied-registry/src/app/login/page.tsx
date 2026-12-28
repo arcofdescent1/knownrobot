@@ -1,3 +1,4 @@
+import {safeReturn} from "@/lib/return-path";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
@@ -8,7 +9,7 @@ import { signInWithGitHub, signInWithPassword } from "@/app/auth-actions";
 export const metadata = pageMetadata("/login", "Log in — Known Robot", "Log in to your KnownRobot account.", { index: false });
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ oauth?: string; error?: string; next?: string }> }) {
   const query = await searchParams; const github = process.env.NEXT_PUBLIC_GITHUB_AUTH_ENABLED === "true";
-  const next = query.next?.startsWith("/") && !query.next.startsWith("//") ? query.next : "/dashboard";
+  const next=safeReturn(query.next);
   const client = await getSessionClient(); const user = client ? (await client.auth.getUser()).data.user : null; if (user?.email_confirmed_at) redirect(next);
   return <AuthShell eyebrow="Welcome back" title="Log in to KnownRobot" intro="Continue your artifact work, discussions, evaluations, and private coordination." footer={<span>New to KnownRobot? <Link href={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link></span>}>
     {github ? <form action={signInWithGitHub}><input type="hidden" name="next" value={next}/><button className="oauth-button" type="submit">Continue with GitHub</button></form> : null}

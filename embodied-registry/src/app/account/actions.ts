@@ -1,4 +1,6 @@
 "use server";
+import {safeReturn} from "@/lib/return-path";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireIdentity } from "@/lib/supabase/session";
@@ -19,7 +21,7 @@ export async function saveProfile(
   const { client, user } = await requireIdentity();
   if (form.get("public_consent") !== "on")
     return failure("Confirm that these profile details will be public.");
-  const parsed = profileSchema.safeParse(Object.fromEntries(form));
+  const parsed = profileSchema.safeParse(Object.fromEntries([...form.entries()].filter(([key])=>key!=="return_path")));
   if (!parsed.success) return failure(parsed.error.issues[0].message);
   const existing = await client
     .from("profiles")
@@ -39,6 +41,8 @@ export async function saveProfile(
     );
   revalidatePath("/account");
   revalidatePath(`/people/${parsed.data.handle}`);
+  const next = safeReturn(form.get("return_path"), "");
+  if (/^\/(discussions|artifacts|messages|sprints|opportunities)([/?#]|$)/.test(next)) redirect(next);
   return { ok: true, message: "Public profile saved." };
 }
 export async function createTeam(

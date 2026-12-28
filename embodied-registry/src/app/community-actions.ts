@@ -1,4 +1,5 @@
 "use server";
+import { getFieldNote } from "@/lib/field-notes";
 import { revalidatePath } from "next/cache";
 import { requireIdentity } from "@/lib/supabase/session";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
@@ -30,19 +31,23 @@ const relation = <T,>(value: T | T[] | null | undefined): T | null => Array.isAr
 export async function createDiscussion(_: CommunityState, form: FormData): Promise<CommunityState> {
   try {
     const { user, service } = await context();
-    const parsed = discussionThreadSchema.safeParse(Object.fromEntries(form));
+    const parsed = discussionThreadSchema.safeParse({...Object.fromEntries(form), artifact_id: form.get("artifact_id") || null});
     if (!parsed.success) return fail(parsed.error.issues[0].message);
-    const artifact = await service.from("artifacts").select("id,slug,title").eq("id", parsed.data.artifact_id).maybeSingle();
-    if (!artifact.data) return fail("Artifact not found.");
-    if (parsed.data.kind === "maintainer_announcement" && !await canManageThread(service, user.id, { author_id: "", artifact_id: artifact.data.id })) return fail("Only a verified artifact maintainer can publish a maintainer announcement.");
+    const {artifact_id, field_note_slug, kind} = parsed.data;
+    if (field_note_slug && !getFieldNote(field_note_slug)) return fail("Unknown Field Note.");
+    if (!artifact_id && kind === "maintainer_announcement") return fail("Select an artifact you maintain.");
+    const artifact = artifact_id ? await service.from("artifacts").select("id,slug,title").eq("id", artifact_id).maybeSingle() : {data:null};
+    if (artifact_id && !artifact.data) return fail("Artifact not found.");
+    if (artifact.data && parsed.data.kind === "maintainer_announcement" && !await canManageThread(service, user.id, { author_id: "", artifact_id: artifact.data.id })) return fail("Only a verified artifact maintainer can publish a maintainer announcement.");
     const created = await service.from("discussion_threads").insert({ ...parsed.data, author_id: user.id }).select("id").single();
     if (created.error) throw created.error;
     await service.from("discussion_history").insert({ thread_id: created.data.id, actor_id: user.id, from_status: null, to_status: "open", note: "Discussion created." });
     const isRequest = ["reproduction_request", "evidence_request"].includes(parsed.data.kind);
-    await activity(service, user.id, isRequest ? "collaboration_request_started" : "discussion_started", parsed.data.artifact_id, created.data.id);
-    await notifyFollowers(service, { artifact_id: parsed.data.artifact_id }, isRequest ? "collaboration_request" : "discussion_reply", `${artifact.data.title}: ${parsed.data.title}`, isRequest ? parsed.data.desired_outcome : "A contributor started a public artifact discussion.", `/artifacts/${artifact.data.slug}/discussions/${created.data.id}`, user.id, created.data.id);
-    revalidatePath(`/artifacts/${artifact.data.slug}`);
-    return { ok: true, message: isRequest ? "Collaboration request published." : "Discussion published.", href: `/artifacts/${artifact.data.slug}/discussions/${created.data.id}` };
+    await activity(service, user.id, isRequest ? "collaboration_request_started" : "discussion_started", artifact_id ?? created.data.id, created.data.id);
+    if (artifact.data) await notifyFollowers(service, { artifact_id: artifact.data.id }, isRequest ? "collaboration_request" : "discussion_reply", `${artifact.data.title}: ${parsed.data.title}`, isRequest ? parsed.data.desired_outcome : "A contributor started a public artifact discussion.", `/artifacts/${artifact.data.slug}/discussions/${created.data.id}`, user.id, created.data.id);
+    if (artifact.data) revalidatePath(`/artifacts/${artifact.data.slug}`);
+    revalidatePath("/discussions");
+    return { ok: true, message: isRequest ? "Collaboration request published." : "Discussion published.", href: artifact.data ? `/artifacts/${artifact.data.slug}/discussions/${created.data.id}` : `/discussions/${created.data.id}` };
   } catch (error) { return fail(error instanceof Error ? error.message : "Discussion could not be created."); }
 }
 
@@ -58,15 +63,16 @@ export async function replyToDiscussion(_: CommunityState, form: FormData): Prom
     await service.from("discussion_threads").update({ updated_at: new Date().toISOString() }).eq("id", parsed.data.thread_id);
     const participants = await service.from("discussion_posts").select("author_id").eq("thread_id", parsed.data.thread_id);
     const artifact = relation(thread.data.artifacts);
-    await activity(service, user.id, "discussion_replied", thread.data.artifact_id, post.data.id);
-    await notify(service, [thread.data.author_id, ...(participants.data || []).map(row => row.author_id)], "discussion_reply", `Reply: ${thread.data.title}`, "A contributor replied to an artifact discussion.", `/artifacts/${artifact?.slug}/discussions/${thread.data.id}`, user.id, post.data.id);
-    revalidatePath(`/artifacts/${artifact?.slug}/discussions/${thread.data.id}`);
+    await activity(service, user.id, "discussion_replied", thread.data.artifact_id ?? thread.data.id, post.data.id);
+    await notify(service, [thread.data.author_id, ...(participants.data || []).map(row => row.author_id)], "discussion_reply", `Reply: ${thread.data.title}`, "A contributor replied to a discussion.", artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`, user.id, post.data.id);
+    revalidatePath(artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`);
     return { ok: true, message: "Reply published." };
   } catch (error) { return fail(error instanceof Error ? error.message : "Reply could not be published."); }
 }
 
 async function canManageThread(service: NonNullable<ReturnType<typeof getServiceSupabaseClient>>, user: string, thread: { author_id: string; artifact_id: string }) {
   if (thread.author_id === user) return true;
+  if (!thread.artifact_id) return false;
   const [artifact, claim] = await Promise.all([
     service.from("artifacts").select("owner_profile_id,imported_by").eq("id", thread.artifact_id).single(),
     service.from("artifact_claims").select("claimant_profile_id").eq("artifact_id", thread.artifact_id).maybeSingle(),
@@ -87,9 +93,9 @@ export async function updateDiscussionStatus(_: CommunityState, form: FormData):
     await service.from("discussion_history").insert({ thread_id: thread.data.id, actor_id: user.id, from_status: thread.data.status, to_status: parsed.data.status, note: parsed.data.note });
     const participants = await service.from("discussion_posts").select("author_id").eq("thread_id", thread.data.id);
     const artifact = relation(thread.data.artifacts);
-    await notify(service, [thread.data.author_id, ...(participants.data || []).map(row => row.author_id)], "collaboration_status", `${thread.data.title}: ${parsed.data.status.replace("_", " ")}`, parsed.data.note || "The artifact discussion status changed.", `/artifacts/${artifact?.slug}/discussions/${thread.data.id}`, user.id, `${thread.data.id}:${parsed.data.status}`);
-    if (["reproduction_request", "evidence_request"].includes(thread.data.kind) && parsed.data.status === "resolved") await activity(service, user.id, "collaboration_request_completed", thread.data.artifact_id, thread.data.id);
-    revalidatePath(`/artifacts/${artifact?.slug}/discussions/${thread.data.id}`);
+    await notify(service, [thread.data.author_id, ...(participants.data || []).map(row => row.author_id)], "collaboration_status", `${thread.data.title}: ${parsed.data.status.replace("_", " ")}`, parsed.data.note || "The discussion status changed.", artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`, user.id, `${thread.data.id}:${parsed.data.status}`);
+    if (["reproduction_request", "evidence_request"].includes(thread.data.kind) && parsed.data.status === "resolved") await activity(service, user.id, "collaboration_request_completed", thread.data.artifact_id ?? thread.data.id, thread.data.id);
+    revalidatePath(artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`);
     return { ok: true, message: `Status changed to ${parsed.data.status.replace("_", " ")}.` };
   } catch (error) { return fail(error instanceof Error ? error.message : "Status could not be changed."); }
 }

@@ -34,13 +34,13 @@ export async function getSessionClient() {
     },
   });
 }
-export async function requireIdentity() {
+export async function requireIdentity(returnPath?:string) {
   const client = await getSessionClient();
-  if (!client) redirect("/login");
+  if (!client) redirect(returnPath ? "/login?next="+encodeURIComponent(returnPath) : "/login");
   const {
     data: { user },
     error,
   } = await client.auth.getUser();
-  if (error || !user?.email_confirmed_at) redirect("/login");
+  if (error || !user?.email_confirmed_at) redirect(returnPath ? "/login?next="+encodeURIComponent(returnPath) : "/login");
   return { client, user };
 }

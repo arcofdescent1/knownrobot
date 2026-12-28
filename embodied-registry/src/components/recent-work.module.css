@@ -1,0 +1,6 @@
+.list{margin:1rem 0 1.5rem}
+.list a{display:grid;grid-template-columns:8rem minmax(0,1fr) auto;gap:1rem;align-items:center;border-bottom:1px solid #83908e55;padding:1.1rem 0;text-decoration:none;color:inherit}
+.list a:hover strong{text-decoration:underline}
+.list time,.list small{font: .76rem/1.6 monospace;letter-spacing:.03em}
+.list strong{display:block;overflow-wrap:anywhere;font-size:1.1rem;line-height:1.4}
+@media(max-width:620px){.list a{grid-template-columns:minmax(0,1fr) auto;gap:.25rem}.list time{grid-column:1/-1}}

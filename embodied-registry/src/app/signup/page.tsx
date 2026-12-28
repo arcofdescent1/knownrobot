@@ -1,3 +1,4 @@
+import {safeReturn} from "@/lib/return-path";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthForm, PasswordFields } from "@/components/auth-form";
@@ -7,7 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 import { signInWithGitHub, signUp } from "@/app/auth-actions";
 export const metadata = pageMetadata("/signup", "Create an account — Known Robot", "Create a KnownRobot contributor account.", { index: false });
 export default async function SignupPage({searchParams}:{searchParams:Promise<{next?:string}>}) {
-  const query=await searchParams; const next=query.next?.startsWith("/")&&!query.next.startsWith("//")?query.next:"/dashboard";
+  const query=await searchParams; const next=safeReturn(query.next);
   const client = await getSessionClient(); const user = client ? (await client.auth.getUser()).data.user : null; if (user?.email_confirmed_at) redirect(next);
   const github = process.env.NEXT_PUBLIC_GITHUB_AUTH_ENABLED === "true";
   return <AuthShell eyebrow="Join the robotics evidence network" title="Create your KnownRobot account" intro={next.startsWith("/validator/checks?check=") ? "Verify your email in this browser to save your completed check and return to its findings." : "Import, validate, discuss, evaluate, and follow canonical robotics artifacts."} footer={<span>Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link></span>}>

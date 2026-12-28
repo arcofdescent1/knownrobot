@@ -1,3 +1,4 @@
+import { RecentWork } from "@/components/recent-work";
 import { WebValidator } from "@/components/web-validator";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
@@ -24,6 +25,7 @@ export default async function Home() {
       <h1>Do your policy and dataset line up?</h1>
       <WebValidator />
     </section>
+    <RecentWork/>
     <section className="home-hero">
       <div className="home-hero-copy">
         <p className="kicker">OPEN ROBOT ARTIFACT NETWORK</p>
@@ -41,7 +43,7 @@ export default async function Home() {
           <Link href="/artifacts"><Count value={snapshot.counts.artifacts} /><span>canonical artifacts</span><small>Policies, datasets, and software pinned to source</small></Link>
           <Link href="/collections"><Count value={snapshot.counts.collections} /><span>curated collections</span><small>Focused paths through related robotics work</small></Link>
           <Link href="/assessments"><Count value={snapshot.counts.assessments} /><span>metadata assessments</span><small>Non-executing inspections with explicit gaps</small></Link>
-          <Link href="/participate"><Count value={snapshot.counts.attempts} /><span>evidence records</span><small>What contributors observed or measured</small></Link>
+          {snapshot.counts.attempts ? <Link href="/participate"><Count value={snapshot.counts.attempts} /><span>contributor evidence records</span></Link> : <Link href="/field-notes/fetchreach-feedback-control"><strong>1</strong><span>editorial simulation</span><small>FetchReach · 20 paired seeds</small></Link>}
         </div>
         <p className="home-proof-note"><span aria-hidden="true">●</span> Counts reflect published public records. Imported metadata is never treated as a measured result or maintainer endorsement.</p>
       </div>
