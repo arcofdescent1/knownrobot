@@ -1,5 +1,6 @@
 "use client";
 
+import { recordTraffic } from "@/lib/traffic";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
@@ -60,6 +61,7 @@ function analyticsUrl(value: string) {
   const url = new URL(value);
   url.hash = "";
   url.searchParams.delete("verified_signup");
+  url.searchParams.delete("q");
   if (url.origin === window.location.origin &&
     /^\/(?:validator\/checks|signup|login|auth\/callback|artifacts\/import)(?:\/|$)/.test(url.pathname)) {
     url.search = "";
@@ -68,7 +70,9 @@ function analyticsUrl(value: string) {
 }
 
 export function sendEvent(name: string, parameters: Record<string, string> = {}) {
-  if (consentSnapshot() === "accepted") window.gtag?.("event", name, {
+  if (consentSnapshot() !== "accepted") return;
+  recordTraffic(name);
+  window.gtag?.("event", name, {
     page_location: analyticsUrl(window.location.href),
     page_referrer: analyticsUrl(document.referrer),
     ...parameters,
@@ -147,7 +151,7 @@ export function Analytics() {
   return <>
     {consent === "accepted" && <Script src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`} strategy="afterInteractive" />}
     {consent === null && <aside className="analytics-consent" aria-label="Analytics preference">
-      <div><strong>Help improve KnownRobot.</strong><p>Optional Google Analytics measures which public evidence and workflows are useful. We do not send account form contents, policy files, email addresses, or private drafts.</p><a href="/privacy">Privacy details</a></div>
+      <div><strong>Help improve KnownRobot.</strong><p>Optional KnownRobot counters and Google Analytics measure which public evidence and workflows are useful. We do not send account form contents, policy files, email addresses, or private drafts.</p><a href="/privacy">Privacy details</a></div>
       <div><button type="button" onClick={() => choose("accepted")}>Allow analytics</button><button type="button" className="secondary" onClick={() => choose("declined")}>No thanks</button></div>
     </aside>}
   </>;

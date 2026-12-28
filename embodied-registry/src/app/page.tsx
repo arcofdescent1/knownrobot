@@ -1,3 +1,4 @@
+import { WebValidator } from "@/components/web-validator";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { PublicVocabulary } from "@/components/public-vocabulary";
@@ -18,13 +19,18 @@ function Count({ value }: { value: number | null }) {
 export default async function Home() {
   const snapshot = await getHomepageSnapshot();
   return <><SiteHeader /><main className="home-page">
+    <section className="home-check">
+      <p className="eyebrow">FREE REPOSITORY CHECK</p>
+      <h1>What’s missing from this robot policy?</h1>
+      <WebValidator />
+    </section>
     <section className="home-hero">
       <div className="home-hero-copy">
         <p className="kicker">OPEN ROBOT ARTIFACT NETWORK</p>
-        <h1>Find the artifact.<br />Inspect the evidence.<br /><em>Improve what is known.</em></h1>
+        <h2>Explore the evidence</h2>
         <p className="home-deck">KnownRobot connects revision-pinned robot policies, datasets, software, hardware context, and published evidence—without turning upstream claims into conclusions.</p>
         <form className="home-search" action="/discover">
-          <label><span className="sr-only">Search robot artifacts and evidence</span><input name="q" minLength={2} maxLength={100} placeholder="Search SO-101 ACT, SmolVLA, PushT…" /></label>
+          <label><span className="sr-only">Search robot artifacts, guides and Field Notes</span><input name="q" minLength={2} maxLength={100} placeholder="Search SO-101 ACT, SmolVLA, PushT…" /></label>
           <button type="submit">Search KnownRobot <span aria-hidden="true">→</span></button>
         </form>
         <div className="home-hero-actions"><Link className="primary-link" href="/artifacts">Browse artifacts <span>→</span></Link><Link href="/artifacts/import">Import from GitHub or Hugging Face</Link></div>

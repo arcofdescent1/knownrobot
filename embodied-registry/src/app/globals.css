@@ -213,3 +213,8 @@ kbd { font:500 10px var(--font-geist-mono); color:#7b8883; border:1px solid var(
 @media (max-width:850px) {
   .editorial-section { grid-template-columns:minmax(0,1fr); }
 }
+
+.home-check h1{font-size:clamp(2rem,4.6vw,4.3rem);line-height:1.06;letter-spacing:-.045em;text-wrap:balance;margin:14px 0 30px}
+.home-check{margin-bottom:42px}
+.home-check .web-validator>*{min-width:0;overflow-wrap:anywhere}
+.home-hero-copy h2{font-size:clamp(2rem,3.2vw,3rem);line-height:1.1}

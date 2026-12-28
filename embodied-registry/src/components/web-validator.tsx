@@ -1,5 +1,6 @@
 "use client";
 
+import { sendEvent } from "./analytics";
 import { ValidatorReport } from "./validator-report";
 import { SaveValidatorCheck, type ValidatorSnapshot } from "./save-validator-check";
 import { useRef, useState, type FormEvent } from "react";
@@ -33,7 +34,8 @@ export function WebValidator({ prefillPushT = false }: { prefillPushT?: boolean 
       const payload = await response.json() as ValidationResponse | { error?: string };
       if (!response.ok || !("findings" in payload)) throw new Error("error" in payload ? payload.error || "Validation failed." : "Validation failed.");
       setResult(payload);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Validation failed."); }
+      sendEvent("web_validator_success");
+    } catch (cause) { sendEvent("web_validator_failure"); setError(cause instanceof Error ? cause.message : "Validation failed."); }
     finally { setPending(false); }
   }
 

@@ -228,7 +228,8 @@ test("web validator pins trusted sources and reports actionable metadata gaps", 
   const route = readFileSync("src/app/api/validator/route.ts", "utf8");
   assert.match(page, /<WebValidator/);
   assert.match(component, /Validate repository/);
-  assert.match(component, /Import this pinned artifact/);
+  assert.match(component, /<ValidatorReport/);
+  assert.match(readFileSync("src/components/validator-report.tsx", "utf8"), /Import this pinned artifact/);
   assert.match(route, /content-length/);
   assert.match(route, /no-store/);
 });
@@ -343,4 +344,24 @@ test("primary and account navigation expose route-aware location feedback", () =
   assert.match(account, /<AccountNavigation \/>/);
   assert.match(styles, /\.account-nav \.nav-active/);
   assert.match(styles, /\.mobile-nav nav \.nav-active/);
+});
+
+test("discovery recognizes aliases and requires all search terms", () => {
+  const {matchesDiscovery: match} = require("../.test-build/src/lib/discovery-contract.js");
+  for (const q of ["push t", "Push-T", "PUSHT", "lerobot/pusht"]) assert.ok(match("LeRobot PushT image dataset", q));
+  for (const q of ["so101","SO_101","SO 101"]) assert.ok(match("ACT SO-101", q));
+  assert.ok(match("LeRobot dataset version compatibility", "dataset version"));
+  assert.equal(match("ACT SO-101", "ACT PushT"),false);
+  assert.equal(match("ACT SO-101", "---"),false);
+});
+
+test("visit channels distinguish external sources and QA without storing URLs", () => {
+  const {channelFor} = require("../.test-build/src/lib/traffic.js");
+  const url = new URL("https://knownrobot.com/");
+  assert.equal(channelFor(url, "https://www.google.com/search?q=private"),"google");
+  assert.equal(channelFor(url, "https://github.com/foo"),"github");
+  assert.equal(channelFor(url, ""),"direct");
+  assert.equal(channelFor(url, "https://notgoogle.com"),"referral");
+  url.searchParams.set("utm_source","knownrobot_qa");
+  assert.equal(channelFor(url, ""),"qa");
 });

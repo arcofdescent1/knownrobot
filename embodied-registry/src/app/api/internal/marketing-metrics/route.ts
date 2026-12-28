@@ -60,9 +60,10 @@ export async function GET(request: Request) {
   to.setUTCHours(0, 0, 0, 0);
   const from = new Date(to);
   from.setUTCDate(from.getUTCDate() - 28);
-  const [activity, funnel] = await Promise.all([
+  const [activity, funnel, traffic] = await Promise.all([
     client.rpc("operator_account_activity_summary", { p_as_of: new Date().toISOString() }),
     client.rpc("operator_validator_funnel", { p_from: from.toISOString(), p_to: to.toISOString() }),
+    client.from("traffic_counts").select("day,landing,channel,event,hits",{count:"exact"}).gte("day",from.toISOString().slice(0,10)).order("day",{ascending:false}),
   ]);
   const { data, error } = activity;
   const parsed = accountActivitySummarySchema.safeParse(data);
@@ -74,6 +75,7 @@ export async function GET(request: Request) {
   const counts = validatorFunnel.safeParse(funnel.data);
   return Response.json({
     ...privacySafeAccountSummary(parsed.data),
+    consented_traffic: traffic.error ? null : { includes_today:true, rows:traffic.data, total_rows:traffic.count },
     validator_funnel: {
       from_inclusive: from.toISOString(),
       to_exclusive: to.toISOString(),
