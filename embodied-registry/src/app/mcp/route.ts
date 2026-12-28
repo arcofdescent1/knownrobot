@@ -1,4 +1,7 @@
 import {WebStandardStreamableHTTPServerTransport} from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {after} from "next/server";
+import {createHash} from "node:crypto";
+import {getServiceSupabaseClient} from "@/lib/supabase/server";
 import {createRegistryServer} from "@/lib/mcp-server";
 
 export const runtime="nodejs";
@@ -27,7 +30,19 @@ export async function POST(req:Request){
    return new Response(null,{status:403,headers});
  if(!allowed(req))return new Response(null,{status:429,headers:{...headers,"Retry-After":"60"}});
  if(Number(req.headers.get("content-length"))>16384)return new Response(null,{status:413,headers});
- const server=createRegistryServer();
+ const tag=req.headers.get("x-knownrobot-source");
+ const segment=tag==="qa"?"qa":tag==="demo"||origin==="https://knownrobot.com"?"demo":"client";
+ const id=req.headers.get("x-knownrobot-installation")||"";
+ const token=segment==="client"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+   ?createHash("sha256").update(id.toLowerCase()).digest("hex"):null;
+ const server=createRegistryServer((t,passed,ms)=>{
+   after(async()=>{
+     try{
+       const db=getServiceSupabaseClient();
+       if(!db||(await db.rpc("mcp_count",{t,s:segment,passed,ms,token})).error)console.warn("MCP counter unavailable");
+     }catch{console.warn("MCP counter unavailable")}
+   });
+ });
  const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:16384});
  await server.connect(transport);
  try{

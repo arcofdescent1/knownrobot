@@ -6,6 +6,18 @@ Known Robot makes robot-policy transfer a testable claim.
 
 We help developers using low-cost, LeRobot-compatible manipulation arms determine whether a published policy can run on their hardware—and understand why when it cannot.
 
+## KnownRobot MCP server
+
+[Run a live tool](https://knownrobot.com/developers/mcp?utm_source=github&utm_medium=referral#demo) · [Codex, Claude Code and VS Code setup](https://knownrobot.com/developers/mcp#install) · [Example workflows](https://knownrobot.com/developers/mcp#workflows)
+
+Use six read-only tools to inspect LeRobot metadata and search robotics evidence. No API key required. For clients that use mcpServers, add this entry to your configuration.
+
+```json
+{"mcpServers":{"knownrobot":{"type":"http","url":"https://knownrobot.com/mcp"}}}
+```
+
+Ask your assistant to find ACT PushT, compare pinned policy and dataset revisions, and cite the evidence for each camera input. Observed metadata alone cannot establish rollout performance.
+
 ## Try a five-minute LeRobot comparison
 
 Open the [KnownRobot Hugging Face demo](https://huggingface.co/spaces/arcofdescent/knownrobot-lerobot-compatibility).

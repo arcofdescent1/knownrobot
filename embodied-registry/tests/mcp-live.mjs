@@ -21,7 +21,7 @@ async function call(name,args){
  return data;
 }
 try{
- await client.connect(new StreamableHTTPClientTransport(url));
+ await client.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers:{"x-knownrobot-source":"qa"}}}));
  await client.ping();
  const {tools}=await client.listTools();
  assert.deepEqual(tools.map(t=>t.name).sort(),names.sort());

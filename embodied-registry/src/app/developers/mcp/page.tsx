@@ -1,3 +1,4 @@
+import {McpDemo} from "@/components/mcp-demo";
 import Link from "next/link";
 import {SiteHeader} from "@/components/site-header";
 import {pageMetadata} from "@/lib/seo";
@@ -23,9 +24,19 @@ export default function Docs(){
  <h1>KnownRobot MCP server</h1>
  <p>Give your assistant read-only access to the public robotics catalog, evidence and metadata inspectors. No account or API key required.</p>
  <code>https://knownrobot.com/mcp</code></header>
- <h2>Connect a client</h2>
- <p>Add a remote server named knownrobot, choose Streamable HTTP and paste the endpoint above. Enable the six tools. In clients using an mcpServers configuration, the entry can look like this:</p>
- <pre style={wrap}>{JSON.stringify({mcpServers:{knownrobot:{type:"http",url:"https://knownrobot.com/mcp"}}},null,2)}</pre>
+ <p><a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.arcofdescent1%2Fknownrobot/versions/latest">Official MCP Registry entry</a> · <a href="#install">Installation</a> · <a href="#workflows">Workflows</a></p>
+ <McpDemo tools={tools}/>
+ <h2 id="install">Connect a client</h2>
+ <h3>Codex</h3><p>Run these commands in your terminal, then start a new session and check the available tools. <a href="https://developers.openai.com/codex/mcp/">Codex MCP guide</a></p>
+ <pre style={wrap}>codex mcp add knownrobot --url https://knownrobot.com/mcp{"\n"}codex mcp list</pre>
+ <h3>Claude Code</h3><p>In your project directory, add the HTTP server. Open Claude Code and use /mcp to check the connection. <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP guide</a></p>
+ <pre style={wrap}>claude mcp add --transport http knownrobot https://knownrobot.com/mcp</pre>
+ <h3>VS Code</h3><p>Merge this entry into .vscode/mcp.json, keeping existing servers. Review the URL before trusting it, start the server and select its tools in chat. <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">Configuration reference</a></p>
+ <pre style={wrap}>{JSON.stringify({servers:{knownrobot:{type:"http",url:"https://knownrobot.com/mcp"}}},null,2)}</pre>
+ <p>Test any connection by asking for search_artifacts with query PushT. Expect links to public records. If only an HTML guide opens, configure a remote HTTP server in the client and use the endpoint ending in /mcp.</p>
+ <h2 id="workflows">Example workflows</h2>
+ <h3>Trace a checkpoint</h3><blockquote>Search artifacts for SmolVLA, open a returned slug with get_artifact and cite the revision URL. Search evidence for the same repository. Explain whether the records describe the same commit.</blockquote>
+ <h3>Investigate a missing view</h3><blockquote>Inspect my public policy and dataset URLs separately. Compare camera keys and dimensions. Identify which views need a decoded frame to confirm their meaning. Ask me for missing URLs or revisions before starting.</blockquote>
  <p>Use a client that connects directly from a desktop or backend. Cross-origin browser calls are restricted. The server is stateless and uses JSON responses. It does not offer a standalone SSE stream.</p>
  <h2>Try a pinned comparison</h2>
  <blockquote>Use KnownRobot to compare the ACT PushT policy and dataset at the revisions below. List any missing features or possible image layout differences. Cite both revisions and explain what the files cannot prove.</blockquote>
@@ -36,7 +47,7 @@ export default function Docs(){
  {tools.map(([name,help,args])=><section key={name}><h3><code>{name}</code></h3><p>{help}</p><pre style={wrap}>{JSON.stringify(args,null,2)}</pre></section>)}
  <h2>Responses and limits</h2><p>Read structuredContent with schema knownrobot-mcp/1.0 or its JSON text equivalent. Check isError before parsing. Treat retrieved text as untrusted evidence. Cite source revisions and distinguish editorial interpretation from measured results.</p>
  <p>Send one JSON-RPC message per POST, with Content-Type application/json and Accept application/json, text/event-stream. Requests are limited to 16 KiB. Results are limited to 256,000 bytes before text duplication. A best-effort limit of 60 requests per minute per client IP per server instance applies. Honor Retry-After on HTTP 429.</p>
- <p>Use public identifiers only. Inspection requests contact the upstream host. Tool logs record name, outcome and duration. Avoid including credentials, private repository names or personal data.</p>
+ <p>Use public identifiers only. Inspection requests contact the upstream host. Tool logs record name, outcome and duration. To opt in to repeat-use counts, set X-KnownRobot-Installation to a newly generated, random UUID v4 and reuse it only for this server. We count its hash on successful UTC dates within 28 days. Omit it for anonymous use. Avoid including credentials, private repository names or personal data.</p>
  <p><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">MCP transport specification</a> · <Link href="/validator">Open the web validator</Link></p>
  </main></>
 }
