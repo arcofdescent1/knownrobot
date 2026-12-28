@@ -53,7 +53,18 @@ let step="registration";
  const result=await exchange(redirect_uri);
  assert.equal(result.status,200);
  assert.equal((await exchange(redirect_uri)).status,400);
- const {access_token}=await result.json();
+ const initial=await result.json();
+ const renew=(refresh_token,extra={})=>fetch(base+"/oauth/token",{method:"POST",body:new URLSearchParams({grant_type:"refresh_token",client_id,refresh_token,resource,...extra})});
+ assert(initial.refresh_token);
+ for(const bad of [{client_id:"other"},{scope:"publish"},{resource:base+"/other"}]){
+   assert.equal((await renew(initial.refresh_token,bad)).status,400);
+ }
+ const rotated=await renew(initial.refresh_token);
+ assert.equal(rotated.status,200);
+ const {access_token,refresh_token,scope}=await rotated.json();
+ assert(scope===initial.scope&&access_token!==initial.access_token&&refresh_token!==initial.refresh_token);
+ assert.equal((await fetch(resource,{method:"POST",headers:{authorization:"Bearer "+initial.access_token,"content-type":"application/json"},body:"{}"})).status,401);
+ console.log("PASS rotation, scope and client binding, invalidation");
  console.log("PASS login return, hosted consent, callback binding, exchange, replay");
  const rpc=(method,params)=>fetch(resource,{method:"POST",headers:{"x-knownrobot-source":"qa",authorization:"Bearer "+access_token,"content-type":"application/json",accept:"application/json, text/event-stream"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
  async function call(name,args={}){
@@ -111,6 +122,7 @@ let step="registration";
   await p.waitForFunction(n=>document.querySelectorAll('button[value="revoke"]').length===n-1&&document.body.innerText.includes("Access revoked."),count);
  }
  assert.equal((await rpc("tools/list",{})).status,401);
+ assert.equal((await renew(refresh_token)).status,400);
  console.log("PASS watch and revocation");
  }finally{await browser.close()}
 })().catch(e=>{console.error("Failed at",step,e.name,e.code||"",e.message.split("\n")[0].replace(/https?:\/\/\S+/g,"[url]").replace(/kr_[\w-]+/g,"[token]"));process.exitCode=1});

@@ -11,7 +11,7 @@ export default async function Access({searchParams}:{searchParams:Promise<{draft
  const {user}=await requireIdentity("/settings/mcp"+(q.draft?"?draft="+encodeURIComponent(q.draft):""));
  const service=db();
  const [keys,drafts,profile]=await Promise.all([
-  service.from("mcp_grants").select("id,label,scopes,expires").eq("account_id",user.id).gt("expires",expiry(0)).order("created_at",{ascending:false}),
+  service.from("mcp_grants").select("id,label,scopes,expires,renew_until").eq("account_id",user.id).or("expires.gt."+expiry(0)+",renew_until.gt."+expiry(0)).order("created_at",{ascending:false}),
   service.from("mcp_drafts").select("id,title,body").eq("account_id",user.id).order("created_at",{ascending:false}),
   service.from("profiles").select("handle").eq("id",user.id).maybeSingle()
  ]);
@@ -33,7 +33,7 @@ export default async function Access({searchParams}:{searchParams:Promise<{draft
  <h2>Active connections</h2>
  {!keys.data.length&&<p>No active access grants.</p>}
  {keys.data.map(k=><form key={k.id} className="identity-form" action={manage}><strong>{k.label}</strong>
- <p>{k.scopes.join(" · ")} · Expires {k.expires.slice(0,16).replace("T"," ")} UTC</p>
+ <p>{k.scopes.join(" · ")} · {k.renew_until?"Renewable until":"Expires"} {(k.renew_until||k.expires).slice(0,16).replace("T"," ")} UTC</p>
  <input type="hidden" name="id" value={k.id}/><button name="decision" value="revoke">Revoke access</button></form>)}
  <h2>Personal access token</h2>
  <p>Grant only what your client needs. Revoking access leaves your checks, watches and drafts in your account.</p>

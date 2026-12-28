@@ -31,7 +31,7 @@ export default async function Authorize({searchParams}:{searchParams:Promise<Rec
  <p>Signed in as {user.email}. Only continue if you started this connection. Check the destination below before sharing access.</p>
  <p>Callback <code>{request.callback}</code></p>
  <form className="identity-form" action={decide.bind(null,q.toString())}>
- <p>Choose access for 24 hours. Publishing always requires a separate browser review. Drafts also require reading saved checks. Choosing nothing denies access.</p>
+ <p>Choose permissions. This client can renew them automatically for up to 30 days. Revoke access anytime in MCP settings. Publishing always requires a separate browser review. Drafts also require reading saved checks. Choosing nothing denies access.</p>
  {request.requested.map(s=><label key={s}><input type="checkbox" name="permission" value={s}/>{permissions[s as keyof typeof permissions]}</label>)}
  <button name="decision" value="deny">Deny</button><button name="decision" value="allow">Allow selected access</button></form></main>
 }
