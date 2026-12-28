@@ -13,6 +13,7 @@ const companions = [
 const priorities = new Map([
   ["/", { content: /Do your policy and dataset line up/, from: "/validator" }],
   ["/field-notes/lerobot-action-is-pad", { content: /pad\.time\.action/, from: "/field-notes" }],
+  ["/field-notes/fetchreach-feedback-control", { content: /144\.47 mm/, from: "/field-notes" }],
   ["/validator", { content: /Read the example result/, from: datasetGuide }],
   [datasetGuide, { content: /Worked mismatch/, from: pushT }],
   [pushT, { content: /Compare the pinned ACT policy/, from: datasetGuide }],
