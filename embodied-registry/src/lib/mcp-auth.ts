@@ -34,6 +34,7 @@ export function selected(form:FormData){
 }
 const hosted=new Set([
  "https://chatgpt.com/connector_platform_oauth_redirect",
+ "https://chatgpt.com/connector/oauth/Ng3TUhJo_IF3",
  "https://claude.ai/api/mcp/auth_callback",
  "https://claude.com/api/mcp/auth_callback",
  ... (process.env.MCP_HOSTED_CALLBACKS||"").split(",").map(x=>x.trim()).filter(x=>/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_/-]+$/.test(x)&&URL.canParse(x)&&new URL(x).href===x)
