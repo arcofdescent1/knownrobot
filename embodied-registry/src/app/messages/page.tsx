@@ -1,6 +1,7 @@
 import "./messages.css";
 import {ActivityProvider,ActivityLabel} from "./activity";
-import {Check,CheckCheck} from "lucide-react";
+import Image from "next/image";
+import {Download,Check,CheckCheck} from "lucide-react";
 import {ArrowLeft,Box,LockKeyhole,MessagesSquare,FileText,ArrowUpRight} from "lucide-react";
 import {Sidebar,Popup,Composer,History} from "./inbox";
 import {MemberAvatar} from "@/components/member-avatar";
@@ -36,7 +37,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    excerpt:c.direct_messages[0]?.body.slice(0,110)||c.status,updated:c.updated_at,request:c.status==="pending",unread:ids.has(c.id)};
  });
  const selected=rows.find(r=>r.id===query.conversation);
- const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at,read_at").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
+ const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at,read_at,attachment_name,attachment_bytes,attachment_type").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
  if(messages.error)throw messages.error;
  const history=messages.data.reverse();
  return <><SiteHeader/><main className="app-page dm-app"><AccountNav/>
@@ -55,7 +56,10 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  <div className="dm-context"><Box size={17}/>{selected.slug?<Link href={"/artifacts/"+selected.slug}>{selected.title} <ArrowUpRight size={14}/></Link>:selected.title}
  <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
  <History last={history.at(-1)?.id}>{history.map(m=><article key={m.id} className={m.sender_id===user.id?"dm-own":""}>
- <p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>
+ {(!m.attachment_name||m.body!=="Attachment: "+m.attachment_name)&&<p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>}
+ {m.attachment_name&&(selected.status==="accepted"?<a className="dm-download" download={m.attachment_name} href={"/api/messages/files/"+m.id}>
+ {m.attachment_type.startsWith("image/")&&<Image unoptimized src={"/api/messages/files/"+m.id+"?preview"} alt={m.attachment_name} width={260} height={160}/>}
+ <span><Download size={16}/> {m.attachment_name} · {Math.ceil(m.attachment_bytes/1024)} KiB</span></a>:<p>Attachment unavailable</p>)}
  <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC{selected.status==="accepted"&&m.sender_id===user.id&&<span className="dm-receipt" title={m.read_at?"Read "+new Date(m.read_at).toUTCString():"Message sent"}>
  {m.read_at?<><CheckCheck size={15}/> Read</>:<><Check size={15}/> Sent</>}</span>}</time></article>)}</History>
  {selected.request&&(selected.incoming?<ConversationResponseForm conversationId={selected.id}/>:<p>Waiting for recipient approval.</p>)}

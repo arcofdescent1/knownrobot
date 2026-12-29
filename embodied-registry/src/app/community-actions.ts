@@ -1,4 +1,5 @@
 "use server";
+import { prepareUpload } from "@/lib/dm-upload";
 import { signalInboxes } from "@/lib/inbox-live";
 import { readConversation } from "@/lib/conversation-read";
 import { getFieldNote } from "@/lib/field-notes";
@@ -187,7 +188,10 @@ export async function respondToConversation(_: CommunityState, form: FormData): 
 export async function sendDirectMessage(_: CommunityState, form: FormData): Promise<CommunityState> {
   try {
     const { user, service } = await context();
-    const parsed = directMessageSchema.safeParse(Object.fromEntries(form));
+    const file = form.get("attachment");
+    const upload = file instanceof File && file.name ? file : null;
+    const body = String(form.get("body") ?? "").trim();
+    const parsed = directMessageSchema.safeParse({ ...Object.fromEntries(form), body: body || (upload ? "Attachment: " + upload.name : "") });
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const conversation = await service.from("message_conversations").select("id,requester_id,recipient_id,status").eq("id", parsed.data.conversation_id).maybeSingle();
     if (!conversation.data || conversation.data.status !== "accepted" || ![conversation.data.requester_id, conversation.data.recipient_id].includes(user.id)) return fail("Conversation is not available.");
@@ -197,9 +201,22 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
       service.from("direct_messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).gte("created_at", new Date(Date.now() - 3600000).toISOString()),
     ]);
     if (blocked.data?.length) return fail("Conversation is blocked.");
+    if (blocked.error || recent.error) return fail("Unable to check message permissions.");
     if ((recent.count || 0) >= 20) return fail("Hourly message limit reached. Try again later.");
-    const sent = await service.from("direct_messages").insert({ conversation_id: conversation.data.id, sender_id: user.id, recipient_id: other, body: parsed.data.body }).select("id").single();
-    if (sent.error) throw sent.error;
+    const id = crypto.randomUUID();
+    const bucket = service.storage.from("dm-private");
+    const prepared = upload ? await prepareUpload(upload) : null;
+    if (prepared) {
+      const stored = await bucket.upload(id, prepared.data, { contentType:"application/octet-stream" });
+      if (stored.error) return fail("Upload failed. Check the file and retry.");
+    }
+    const sent = await service.from("direct_messages").insert({ id, conversation_id: conversation.data.id, sender_id: user.id, recipient_id: other, body: parsed.data.body,
+      ...(prepared && { attachment_name:upload!.name, attachment_bytes:prepared.data.length, attachment_type:prepared.type })
+    }).select("id").single();
+    if (sent.error) {
+      if (prepared) await bucket.remove([id]);
+      throw sent.error;
+    }
     await activity(service, user.id, "direct_message_sent", conversation.data.id, sent.data.id);
     await service.from("message_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.data.id);
     await notify(service, [other], "direct_message", "New private coordination message", "A contributor sent a message in an accepted conversation.", "/messages/"+conversation.data.id, user.id, sent.data.id);

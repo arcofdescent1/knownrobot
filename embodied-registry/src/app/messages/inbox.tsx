@@ -2,8 +2,9 @@
 import {ActivityLabel,useTyping} from "./activity";
 import Link from "next/link";
 import {useRef,useState,useEffect,type ReactNode} from "react";
-import {Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send} from "lucide-react";
+import {Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
 import {MemberAvatar} from "@/components/member-avatar";
+import {extensions,fileProblem} from "@/lib/dm-file";
 import {readDiagnostic} from "@/lib/diagnostic";
 import {sendDirectMessage} from "@/app/community-actions";
 import {initialCommunityState} from "@/lib/community-contract";
@@ -43,6 +44,9 @@ export function History({children,last}:{children:ReactNode;last?:string}){
 export function Composer({id}:{id:string}){
  const [body,setBody]=useState(""),[attach,setAttach]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const typing=useTyping(id);
+ const [file,setFile]=useState<File|null>(null);
+ const picker=useRef<HTMLInputElement>(null);
+ function clearFile(){setFile(null);if(picker.current)picker.current.value=""}
  const input=useRef<HTMLInputElement>(null);
  function include(){
   try{
@@ -55,15 +59,23 @@ export function Composer({id}:{id:string}){
  }
  return <form className="dm-compose" onSubmit={async e=>{
   e.preventDefault();if(busy)return;typing(false);
-  const form=new FormData(e.currentTarget);setBusy(true);setError("");
+  const form=new FormData(e.currentTarget);if(file)form.set("attachment",file);setBusy(true);setError("");
   try{const result=await sendDirectMessage(initialCommunityState,form);
-   if(result.ok)setBody("");else setError(result.message);
+   if(result.ok){setBody("");clearFile()}else setError(result.message);
   }catch{setError("Delivery uncertain. Check the thread before retrying.")}finally{setBusy(false)}
  }}>
  <input type="hidden" name="conversation_id" value={id}/>
- <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
+ <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required={!file} disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
  {attach&&<div className="dm-row"><input type="url" aria-label="Diagnostic report URL" ref={input} placeholder="Paste public report URL" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();include()}}}/><button type="button" onClick={include}>Insert</button></div>}
+ <input hidden ref={picker} type="file" aria-label="Choose attachment" accept={extensions} disabled={busy} onChange={e=>{
+  const f=e.target.files?.[0];if(!f)return;
+  const problem=fileProblem(f);setError(problem||"");
+  if(problem)clearFile();else setFile(f);
+ }}/>
+ {file&&<div className="dm-row dm-picked"><span>{file.name} · {Math.ceil(file.size/1024)} KiB</span><button type="button" disabled={busy} aria-label="Remove attachment" onClick={clearFile}><X size={16}/></button></div>}
+ <small>{file?"Remove secrets and personal data before sending.":"Images, logs or configs · 3 MiB max"}</small>
  {error&&<p role="alert">{error}</p>}
- <div className="dm-row"><button type="button" disabled={busy} aria-expanded={attach} onClick={()=>{setAttach(!attach);setError("")}}><Paperclip size={16}/>{attach?"Cancel":"Diagnostic"}</button>
- <button className="dm-primary" disabled={busy||attach||body.trim().length<2}><Send size={16}/>{busy?"Sending…":"Send"}</button></div></form>
+ <div className="dm-row dm-tools"><button type="button" disabled={busy} onClick={()=>picker.current?.click()}><Paperclip size={16}/>Attach</button>
+ <button type="button" disabled={busy} aria-label="Diagnostic report" aria-expanded={attach} onClick={()=>{setAttach(!attach);setError("")}}><FileText size={16}/>{attach?"Cancel":"Report"}</button>
+ <button className="dm-primary" disabled={busy||attach||(!file&&!body.trim())||body.trim().length===1}><Send size={16}/>{busy?"Sending…":"Send"}</button></div></form>
 }
