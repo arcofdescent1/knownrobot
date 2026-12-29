@@ -1,10 +1,11 @@
 "use client";
+import {boards,type Board} from "@/lib/forum";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createDiscussion } from "@/app/community-actions";
 import { initialCommunityState } from "@/lib/community-contract";
 
-type Props = {path:string;kind:string;selected?:string;note?:string;records:{id:string;title:string}[];signedIn:boolean;handle?:string|null};
-export function Composer({path,kind,selected,note,records,signedIn,handle}:Props){
+type Props = {board?:Board;path:string;kind:string;selected?:string;note?:string;records:{id:string;title:string}[];signedIn:boolean;handle?:string|null};
+export function Composer({board,path,kind,selected,note,records,signedIn,handle}:Props){
   const [state,action,pending] = useActionState(createDiscussion,initialCommunityState);
   const form = useRef<HTMLFormElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
@@ -15,7 +16,7 @@ export function Composer({path,kind,selected,note,records,signedIn,handle}:Props
       const item = JSON.parse(localStorage.getItem(key)||"null");
       if(!item) return;
       if(Date.now()-item.time>86400000){localStorage.removeItem(key);return;}
-      for(const field of ["tags","kind","artifact_id","title","body","desired_outcome"]){
+      for(const field of ["board","tags","kind","artifact_id","title","body","desired_outcome"]){
         const input = form.current?.elements.namedItem(field);
         if(input && "value" in input && typeof item.data[field]==="string") input.value=item.data[field];
       }
@@ -29,7 +30,7 @@ export function Composer({path,kind,selected,note,records,signedIn,handle}:Props
     }
   },[state,key]);
   function save(){
-    const data = Object.fromEntries([...new FormData(form.current!).entries()].filter(([name])=>["tags","kind","body","title","desired_outcome","artifact_id"].includes(name)));
+    const data = Object.fromEntries([...new FormData(form.current!).entries()].filter(([name])=>["board","tags","kind","body","title","desired_outcome","artifact_id"].includes(name)));
     try {
       localStorage.setItem(key,JSON.stringify({time:Date.now(),data}));
       if(status.current) status.current.textContent="Draft saved on this browser. Restore within 24 hours.";
@@ -52,6 +53,7 @@ export function Composer({path,kind,selected,note,records,signedIn,handle}:Props
   return <form className="identity-form" ref={form} action={action} onChange={()=>{setPreview(undefined);save();}}
     onSubmit={event=>{if(!previewValid()){event.preventDefault();return;} if(!preview || !signedIn || !handle){event.preventDefault();save();setPreview(new FormData(event.currentTarget));}}}>
     {note && <input type="hidden" name="field_note_slug" value={note}/>}
+    <label>Community board<select name="board" defaultValue={board||"general"}>{Object.entries(boards).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}</select></label>
     <label>Topic<select name="kind" defaultValue={kind}>
       <option value="compatibility_question">Compatibility question</option>
       <option value="discussion">General troubleshooting</option>

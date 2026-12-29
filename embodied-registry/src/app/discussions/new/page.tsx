@@ -1,3 +1,4 @@
+import {boardKey} from "@/lib/forum";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { Composer } from "@/components/discussion-composer";
@@ -7,7 +8,7 @@ import { getSessionClient } from "@/lib/supabase/session";
 import { notFound } from "next/navigation";
 
 export const metadata = { title:"Ask a robotics question — Known Robot", robots:{index:false} };
-export default async function Ask({searchParams}:{searchParams:Promise<{check?:string;note?:string;artifact?:string;kind?:string}>}) {
+export default async function Ask({searchParams}:{searchParams:Promise<{board?:string;check?:string;note?:string;artifact?:string;kind?:string}>}) {
   const q = await searchParams;
   const note = q.note ? getFieldNote(q.note) : undefined;
   if(q.note && !note) notFound();
@@ -18,6 +19,8 @@ export default async function Ask({searchParams}:{searchParams:Promise<{check?:s
   if(q.artifact && !artifact) notFound();
   const kind = q.kind === "reproduction_request" ? q.kind : "compatibility_question";
   const query = new URLSearchParams({kind});
+  const board=boardKey(q.board);
+  if(board)query.set("board",board);
   if(note) query.set("note",note.slug);
   if(artifact) query.set("artifact",artifact.slug);
   if(typeof q.check==="string" && /^[a-f0-9-]{36}$/.test(q.check))query.set("check",q.check);
@@ -28,7 +31,7 @@ export default async function Ask({searchParams}:{searchParams:Promise<{check?:s
     <h1>{kind==="reproduction_request"?"Request a reproduction":"Ask a question"}</h1>
     {note && <p>About <Link href={"/field-notes/"+note.slug}>{note.title}</Link></p>}
     <p>Include your setup, what you expected and what happened. Remove credentials, device IDs and private links.</p></div></header>
-    <Composer key={path} path={path} note={note?.slug} kind={kind} selected={artifact?.id}
+    <Composer board={board} key={path} path={path} note={note?.slug} kind={kind} selected={artifact?.id}
       records={records.map(({id,title})=>({id,title}))}
       signedIn={!!user?.email_confirmed_at} handle={profile?.handle}/>
   </main></>;

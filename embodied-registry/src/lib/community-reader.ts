@@ -12,11 +12,12 @@ export const listArtifactThreads = cache(async (artifactId: string) => {
   return result.data || [];
 });
 
-export async function listDiscussionFeed({ kind, status, artifactIds, note, search, tag, subscribed }: { search?:string;tag?:string;subscribed?:string[]; note?: string; kind?: string; status?: string; artifactIds?: string[] }) {
+export async function listDiscussionFeed({ board,kind, status, artifactIds, note, search, tag, subscribed }: { board?:string;search?:string;tag?:string;subscribed?:string[]; note?: string; kind?: string; status?: string; artifactIds?: string[] }) {
   const client = getPublicSupabaseClient();
   if (!client) return [];
   if (artifactIds && !artifactIds.length) return [];
-  let query = client.from("discussion_threads").select("id,tags,accepted_post_id,artifact_id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title),discussion_posts!discussion_posts_thread_id_fkey(count)").order("updated_at", { ascending: false }).limit(100);
+  let query = client.from("discussion_threads").select("id,board,author_id,tags,accepted_post_id,artifact_id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title),discussion_posts!discussion_posts_thread_id_fkey(count)").order("updated_at", { ascending: false }).limit(1000);
+  if(board)query=query.eq("board",board);
   if(subscribed){
     if(!subscribed.length)return [];
     query=query.in("id",subscribed);

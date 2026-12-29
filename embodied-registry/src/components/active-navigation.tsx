@@ -14,7 +14,7 @@ const primaryItems: NavigationItem[] = [
   { icon:Compass, href: "/discover", label: "Discover" },
   { icon:Box, href: "/artifacts", label: "Artifacts", sections: ["/artifacts", "/evaluations", "/hardware"] },
   { icon:Layers, href: "/collections", label: "Collections" },
-  { icon:MessageSquare, href: "/discussions", label: "Discussions" },
+  { icon:MessageSquare, href: "/discussions", label: "Community" },
   { icon:HeartHandshake, href: "/opportunities", label: "Contribute" },
   { icon:ClipboardCheck, href: "/validator", label: "Validator" },
   { icon:ListChecks, href: "/assessments", label: "Assessments" },
