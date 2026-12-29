@@ -1,4 +1,5 @@
 "use server";
+import { signalInboxes } from "@/lib/inbox-live";
 import { readConversation } from "@/lib/conversation-read";
 import { getFieldNote } from "@/lib/field-notes";
 import {validSource} from "@/lib/outreach";
@@ -161,6 +162,7 @@ export async function requestConversation(_: CommunityState, form: FormData): Pr
     if (first.error) throw first.error;
     await activity(service, user.id, "message_request_sent", artifact.data.id, conversation.data.id);
     await notify(service, [recipient.data.id], "message_request", `Message request about ${artifact.data.title}`, "A contributor with shared public artifact activity requested a private conversation.", "/messages/"+conversation.data.id, user.id, conversation.data.id);
+    signalInboxes(service, user.id, recipient.data.id);
     revalidatePath("/messages");
     return { ok: true, message: "Message request sent. The recipient must accept before you can continue.", href: "/messages" };
   } catch (error) { return fail(error instanceof Error ? error.message : "Message request failed."); }
@@ -176,6 +178,7 @@ export async function respondToConversation(_: CommunityState, form: FormData): 
     const update = await service.from("message_conversations").update({ status: parsed.data.response, accepted_at: parsed.data.response === "accepted" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", conversation.data.id).eq("status", "pending");
     if (update.error) throw update.error;
     await notify(service, [conversation.data.requester_id], "message_request", `Message request ${parsed.data.response}`, parsed.data.response === "accepted" ? "You can now exchange private coordination messages." : "The recipient declined the private conversation.", "/messages/"+conversation.data.id, user.id, `${conversation.data.id}:${parsed.data.response}`);
+    signalInboxes(service, user.id, conversation.data.requester_id);
     revalidatePath("/messages");
     return { ok: true, message: `Request ${parsed.data.response}.` };
   } catch (error) { return fail(error instanceof Error ? error.message : "Response failed."); }
@@ -200,6 +203,7 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
     await activity(service, user.id, "direct_message_sent", conversation.data.id, sent.data.id);
     await service.from("message_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.data.id);
     await notify(service, [other], "direct_message", "New private coordination message", "A contributor sent a message in an accepted conversation.", "/messages/"+conversation.data.id, user.id, sent.data.id);
+    signalInboxes(service, user.id, other);
     revalidatePath("/messages");
     return { ok: true, message: "Message sent." };
   } catch (error) { return fail(error instanceof Error ? error.message : "Message failed."); }
@@ -216,6 +220,7 @@ export async function closeOrBlockConversation(_: CommunityState, form: FormData
     const other = conversation.data.requester_id === user.id ? conversation.data.recipient_id : conversation.data.requester_id;
     if (operation === "block") await service.from("account_blocks").upsert({ blocker_id: user.id, blocked_id: other });
     await service.from("message_conversations").update({ status: "closed", updated_at: new Date().toISOString() }).eq("id", conversation.data.id);
+    signalInboxes(service, user.id, other);
     revalidatePath("/messages");
     return { ok: true, message: operation === "block" ? "Account blocked and conversation closed." : "Conversation closed." };
   } catch (error) { return fail(error instanceof Error ? error.message : "Conversation could not be changed."); }
@@ -241,6 +246,7 @@ export async function reportConversation(_: CommunityState, form: FormData): Pro
 export async function markConversationRead(id: string, through: string) {
   const { user, service } = await context();
   if (await readConversation(service, user.id, { id, through })) {
+    signalInboxes(service, user.id);
     revalidatePath("/messages");
     revalidatePath("/notifications");
     revalidatePath("/dashboard");
