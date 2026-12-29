@@ -101,3 +101,10 @@ test("invalid file blocks the whole batch and rejected posts can discard files",
  const media=await h.storeForumFiles(h.db,form);
  assert.equal(h.objects.size,1);await media.discard();assert.equal(h.objects.size,0);
 });
+
+test("empty multipart file controls allow text-only publishing",async()=>{
+ const h=setup(),form=new FormData();
+ form.append("media",new File([],"blob"));
+ assert.deepEqual((await h.storeForumFiles(h.db,form)).files,[]);
+ assert.equal(h.objects.size,0);
+});

@@ -4,7 +4,7 @@ import {prepareUpload} from "./dm-upload";
 import type {SupabaseClient} from "@supabase/supabase-js";
 
 export async function storeForumFiles(db:SupabaseClient,form:FormData){
- const files=form.getAll("media").filter((f):f is File=>f instanceof File&&!!f.name);
+ const files=form.getAll("media").filter((f):f is File=>f instanceof File&&!!f.name&&f.size>0);
  const problem=batchProblem(files);
  if(problem)throw Error(problem.replace("message","post"));
  const id=crypto.randomUUID();
