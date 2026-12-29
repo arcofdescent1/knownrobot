@@ -1,3 +1,4 @@
+import {migration} from "@/lib/revision-impact";
 import {McpDemo} from "@/components/mcp-demo";
 import Link from "next/link";
 import {SiteHeader} from "@/components/site-header";
@@ -15,13 +16,16 @@ const tools=[
  ["inspect_policy","Read policy features and metadata from approved files.",{url:pair.policy_url,revision:pair.policy_revision}],
  ["inspect_dataset","Read dataset format, feature shapes, episodes and frame rate.",{url:pair.dataset_url,revision:pair.dataset_revision}],
  ["check_compatibility","Compare the policy’s inputs and actions to the dataset. Look under report.comparison for per-feature findings.",pair],
+ ["compare_revisions","Compare two pinned public configurations and review the effect of changes.",migration],
+ ["draft_compatibility_issue","Prepare a Markdown issue without posting to GitHub.",pair],
+ ["troubleshoot_lerobot","Choose a symptom category. Keep raw logs local.",{symptom:"padding"}],
  ["search_evidence","Find Field Notes and published policy assessments with source links.",{query:"PushT",limit:5}]
 ] as const;
 const wrap={whiteSpace:"pre-wrap",overflowWrap:"anywhere"} as const;
 export default function Docs(){
  return <><SiteHeader/><main className="editorial-page evidence-page" style={{overflowWrap:"anywhere"}}>
  <header className="editorial-hero"><p className="eyebrow">Developer guide · v1</p>
- <h1>KnownRobot MCP server</h1>
+ <h1>KnownRobot MCP server</h1><Link href="/developers/diagnostics">Local diagnostics and revision impact →</Link>
  <p>Give your assistant read-only access to the public robotics catalog, evidence and metadata inspectors. No account or API key required.</p>
  <code>https://knownrobot.com/mcp</code></header>
  <p><a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.arcofdescent1%2Fknownrobot/versions/latest">Official MCP Registry entry</a> · <a href="#install">Installation</a> · <a href="#account">Private tools</a> · <a href="#workflows">Workflows</a></p>

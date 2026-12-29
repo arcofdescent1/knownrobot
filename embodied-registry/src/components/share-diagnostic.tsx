@@ -3,6 +3,7 @@ import Link from "next/link";
 import {useState} from "react";
 import {diagnostic} from "@/lib/diagnostic";
 import type {WebValidationResult} from "@/lib/web-validator-contract";
+import {IssueDraft} from "./issue-draft";
 import {sendEvent} from "./analytics";
 export function ShareDiagnostic({result}:{result:WebValidationResult}){
  const [message,setMessage]=useState("");
@@ -22,5 +23,5 @@ export function ShareDiagnostic({result}:{result:WebValidationResult}){
  <button type="button" onClick={ask}>Ask about this result</button>
  <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(body);sendEvent("diagnostic_copy");setMessage("Summary and rerun link copied.");}catch{setMessage("Select the summary below to copy it.");}}}>Copy diagnostic report</button>
  <details open={message.startsWith("Select")||undefined}><summary>Review shareable summary</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{body}</pre><a href={rerun}>Open pinned inputs</a></details>
- <small>Includes public repository names and revisions. Review before sharing.</small><p role="status">{message}</p></div>
+ <IssueDraft body={data.issue}/><Link href="/developers/diagnostics">Compare configurations and revisions →</Link><br/><small>Includes public repository names and revisions. Review before sharing.</small><p role="status">{message}</p></div>
 }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {useState} from "react";
 import {sendEvent} from "./analytics";
-type Result={report?:{comparison?:Array<{key:string;status:string;reason:string}>;summary:{label:string};source:{revision:string}};results?:{title:string;url:string}[];title?:string};
+type Result={issue?:string;next?:string;report?:{comparison?:Array<{key:string;status:string;reason:string}>;summary:{label:string};source:{revision:string}};results?:{title:string;url:string}[];title?:string};
 export function McpDemo({tools}:{tools:readonly (readonly [string,string,object])[]}){
  const [index,choose]=useState(4);
  const [name,help,example]=tools[index];
@@ -48,7 +48,7 @@ export function McpDemo({tools}:{tools:readonly (readonly [string,string,object]
  {data.report?.comparison?.map((r,i)=><p key={i}><strong>{r.key} · {r.status}</strong><br/>{r.reason}</p>)}
  {data.results?.map(r=><p key={r.url}><a href={r.url}>{r.title}</a></p>)}
  {data.results?.length===0&&<p>No public matches. Try a broader term.</p>}
- {data.title&&<p>{data.title}</p>}
+ {data.title&&<p>{data.title}</p>}{data.next&&<p>{data.next}</p>}{data.issue&&<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{data.issue}</pre>}
  <details><summary>Inspect JSON response</summary><pre style={{maxHeight:360,overflow:"auto",whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(data,null,2)}</pre></details>
  <p>These results cannot establish physical compatibility.</p>
  <Link onClick={()=>sendEvent("mcp_contribute")} href="/discussions/new?kind=compatibility_question">Discuss a finding →</Link></div>}

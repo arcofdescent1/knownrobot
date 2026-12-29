@@ -1,4 +1,7 @@
 import "server-only";
+import {comparePublic,revisionFields} from "./compare-public";
+import {diagnostic} from "./diagnostic";
+import {checks,guide} from "./doctor";
 import {accountTools} from "./mcp-private";
 import type {Grant} from "./mcp-auth";
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -98,6 +101,16 @@ export function createRegistryServer(record:RecordCall,grant?:Grant){
    const rows=rank([...notes,...assessments],query,r=>[r.title,r.url,r.summary,"source" in r?r.source.repository:""].join(" "));
    return {assessment_source:catalog.state,matches:rows.length,results:rows.slice(0,limit)};
  }));
+ server.registerTool("compare_revisions",{description:"Diff selected public policy or dataset metadata at two revisions. Optional candidate_url compares separate repositories. Returns pinned links, impact, next checks and an issue draft.",inputSchema:revisionFields,annotations},
+ args=>run("compare_revisions",async()=>comparePublic(args)));
+ server.registerTool("draft_compatibility_issue",{description:"Inspect a public policy and dataset and return a GitHub Markdown issue draft. Never posts or modifies data.",inputSchema:{policy_url:repo,policy_revision:ref,dataset_url:repo,dataset_revision:ref},annotations},
+ ({policy_url,policy_revision,dataset_url,dataset_revision})=>run("draft_compatibility_issue",async()=>{
+  const [a,b]=await Promise.all([parse(policy_url,policy_revision,false)(),parse(dataset_url,dataset_revision,true)()]);
+  const {title,issue,rerun}=diagnostic(buildWebValidation(a,b,false));
+  return {title,issue,rerun,posted:false};
+ }));
+ server.registerTool("troubleshoot_lerobot",{description:"Get an offline check and a worked example for a symptom category. Never send logs, secrets or private configuration.",inputSchema:{symptom:z.enum(Object.keys(checks) as [keyof typeof checks,...(keyof typeof checks)[]])},annotations:{...annotations,openWorldHint:false}},
+ ({symptom})=>run("troubleshoot_lerobot",async()=>({title:checks[symptom][0],next:checks[symptom][1],source:site+guide(symptom),local:site+"/developers/diagnostics"})));
  if(grant)accountTools(server,grant,run,InputError);
  return server;
 }

@@ -76,7 +76,8 @@ export async function inspectArtifact(source: ArtifactSource, requestedRevision?
 
 const validationFiles = [...APPROVED, "meta/info.json", "meta/stats.json"];
 
-export async function inspectArtifactForValidation(source: ArtifactSource, requestedRevision?: string) {
+export async function inspectArtifactForValidation(source: ArtifactSource, requestedRevision?: string, processors=false) {
+  const paths=processors?[...validationFiles,"policy_preprocessor.json","policy_postprocessor.json"]:validationFiles;
   let revision = "";
   let api: Record<string, unknown>;
   let files: Array<Record<string, unknown>> = [];
@@ -86,7 +87,7 @@ export async function inspectArtifactForValidation(source: ArtifactSource, reque
     const commit = await json(`https://api.github.com/repos/${source.repository}/commits/${encodeURIComponent(ref)}`);
     revision = String(commit.sha || "");
     if (!/^[a-f0-9]{40}$/i.test(revision)) throw new Error("GitHub did not return an immutable commit.");
-    files = (await Promise.all(validationFiles.map(path => approvedFile(`https://raw.githubusercontent.com/${source.repository}/${revision}/${path}`, path)))).filter(Boolean) as Array<Record<string, unknown>>;
+    files = (await Promise.all(paths.map(path => approvedFile(`https://raw.githubusercontent.com/${source.repository}/${revision}/${path}`, path)))).filter(Boolean) as Array<Record<string, unknown>>;
   } else {
     const base = source.kind === "model" ? "models" : source.kind === "dataset" ? "datasets" : "spaces";
     const ref = requestedRevision || source.embeddedRevision || "main";
@@ -94,7 +95,7 @@ export async function inspectArtifactForValidation(source: ArtifactSource, reque
     revision = String(api.sha || "");
     if (!/^[a-f0-9]{40,64}$/i.test(revision)) throw new Error("Hugging Face did not return an immutable commit.");
     const siblings = new Set((Array.isArray(api.siblings) ? api.siblings : []).map(item => String((item as { rfilename?: string }).rfilename || "")));
-    files = (await Promise.all(validationFiles.filter(path => siblings.has(path)).map(path => approvedFile(`${source.url}/resolve/${revision}/${path}`, path)))).filter(Boolean) as Array<Record<string, unknown>>;
+    files = (await Promise.all(paths.filter(path => siblings.has(path)).map(path => approvedFile(`${source.url}/resolve/${revision}/${path}`, path)))).filter(Boolean) as Array<Record<string, unknown>>;
   }
   const readme = files.find(file => file.path === "README.md")?.text as string | undefined;
   return {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { changeWatch } from "@/app/watch-actions";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ export async function RepositoryWatches({account,query}:{account:string;query:Re
       <h3><a href={w.source_url}>{w.source_url.split("://")[1]}</a></h3>
       <p>{w.unread ? "Revision changed" : "Watching"} · Checked {new Date(w.checked_at).toISOString().slice(0,16).replace("T"," ")} UTC</p>
       <p>{w.unread && <><a href={w.source_url+"/tree/"+w.seen}>{w.seen.slice(0,12)}</a> → </>}<a href={w.source_url+"/tree/"+w.head}>{w.head.slice(0,12)} ↗</a></p>
-      {w.unread && <p>Review the changed files before updating your pin. A new commit alone does not establish a compatibility change.</p>}
+      {w.unread && <p><Link href={"/developers/diagnostics?"+new URLSearchParams({url:w.source_url,before:w.seen,after:w.head})}>Compare revision impact →</Link> Review the changed files before updating your pin. A new commit alone does not establish a compatibility change.</p>}
       <form action={changeWatch}><input type="hidden" name="id" value={w.id}/><input type="hidden" name="pin" value={w.head}/>
         {w.unread && <button name="operation" value="read">Mark revision read</button>}
         <button name="operation" value="stop">Stop watching</button>

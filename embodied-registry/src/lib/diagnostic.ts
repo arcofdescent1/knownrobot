@@ -32,5 +32,6 @@ export function diagnostic(report:WebValidationResult){
     ...(mode==="compare"?[clean.get("paired")+" @ "+clean.get("pairedPin")]:[]),
     report.summary.found+" of "+report.summary.total+" checks found",
     ...issues,...gaps,rerun].join("\n");
-  return {rerun,body,title:"How should I interpret this "+mode+" check for "+report.source.repository.slice(0,90)+"?"};
+  const issue=["## Review pinned "+mode+" metadata","", "### Expected","[Describe the expected behavior.]","","### Observed",body,"","### Reproduce","Open the pinned inputs above and run the validator. Add the failing command, package versions and a redacted error if relevant.","","No robot trial or performance claim."].join("\n");
+  return {issue,rerun,body,title:"How should I interpret this "+mode+" check for "+report.source.repository.slice(0,90)+"?"};
 }

@@ -62,6 +62,8 @@ def _parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--evidence-url", help="HTTPS location where you will publish the bundle; enables submission.json export")
     verify = subparsers.add_parser("verify-evaluation", help="check evidence-bundle hashes and trial/trace consistency; does not establish independent verification")
     verify.add_argument("bundle")
+    from .doctor import options
+    options(subparsers.add_parser("doctor", help="compare local LeRobot JSON and preview corrections offline"))
     return parser
 
 
@@ -109,6 +111,9 @@ def _print_result(result, output_format: str, stream=None) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "doctor":
+            from .doctor import run
+            return run(args)
         if args.command == "export-assessments":
             from .database import export_published_assessments
             print(json.dumps(export_published_assessments(Path(args.output), args.supabase_url), indent=2, allow_nan=False))
