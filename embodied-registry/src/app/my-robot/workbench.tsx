@@ -16,7 +16,7 @@ function Check({robot,env,target}:{robot:Robot;env?:Env;target:Target}){
  const first=rows.find(x=>x.status==="Difference");
  return <article className="rig-card">
  <p className="eyebrow">{target.context||"Context unknown"} · {target.family||"Family unknown"}</p>
- <h3>{target.title}</h3><p>{matches} match · {differences} differences · {reviews} to review</p>
+ <h3>{target.title}</h3><p>{matches} {matches===1?"match":"matches"} · {differences} {differences===1?"difference":"differences"} · {reviews} to review</p>
  <p>{first?"Check "+first.field+" first. The policy expects "+first.expected+" and your setup lists "+first.actual+".":"Review missing declarations, sensor views and action semantics before an offline trial."}</p>
  <details><summary>Compare with {robot.name}</summary>
  <div className="rig-row"><b>Requirement</b><b>Policy</b><b>Your setup</b></div>
