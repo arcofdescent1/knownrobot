@@ -1,4 +1,5 @@
 import "server-only";
+import {noticeLink} from "./forum-text";
 import {getServiceSupabaseClient} from "@/lib/supabase/server";
 const site="https://knownrobot.com";
 const topics={revisions:"Watched repository updated",messages:"Private coordination update",mentions:"You were mentioned",answers:"An answer was accepted",replies:"New discussion reply"};
@@ -43,7 +44,7 @@ export async function deliverCommunityMail(){
   const response=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(5000),
     headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"notice-"+job.notice_id},
     body:JSON.stringify({from:"Known Robot <notifications@knownrobot.com>",to:[user.email],subject:subject+" · Known Robot",
-      text:subject+detail+"\n\nOpen the update on KnownRobot\n"+site+n.href+"\n\nYou requested community notifications. Manage them at "+site+"/notifications or unsubscribe at "+unsubscribe,
+      text:subject+detail+"\n\nOpen the update on KnownRobot\n"+site+noticeLink(n.href,n.resource_key)+"\n\nYou requested community notifications. Manage them at "+site+"/notifications or unsubscribe at "+unsubscribe,
       headers:{"List-Unsubscribe":"<"+unsubscribe+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})}).catch(()=>null);
   if(response?.ok)await mark("sent");
   await new Promise(resolve=>setTimeout(resolve,600));

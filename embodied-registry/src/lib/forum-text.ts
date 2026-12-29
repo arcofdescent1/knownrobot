@@ -9,3 +9,9 @@ export function forumText(input:string){
  });
  return {text,handles:[...handles]};
 }
+
+// Persist a path only. Rebuild the reply fragment from the deduplication key.
+export function noticeLink(path:string,key:string|null){
+ const match=/^(?:mention|reply):([a-f0-9-]{36})$/.exec(key||"");
+ return match&&path.includes("/discussions/")&&!path.endsWith("/"+match[1])?path+"#post-"+match[1]:path;
+}

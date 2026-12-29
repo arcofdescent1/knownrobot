@@ -80,7 +80,11 @@ test("publish with files, mention once, reply, download, revoke on moderation",a
  assert.equal(sent.ok,true,sent.message);
  const post=h.rows.discussion_posts[0];
  assert.deepEqual(h.signals,[h.b,h.a]);
- assert.ok(h.rows.notifications[1].href.endsWith("#post-"+post.id));
+ const notice=h.rows.notifications[1];
+ assert.equal(notice.href,root.href);
+ const {noticeLink}=require("../.test-build/src/lib/forum-text");
+ assert.equal(noticeLink(notice.href,notice.resource_key),root.href+"#post-"+post.id);
+ assert.equal(noticeLink(root.href,"mention:"+thread.id),root.href);
  assert.equal(await (await get(post.id,"reply")).text(),"step=1");
  post.body="[Removed by moderation]";
  assert.equal((await get(post.id,"reply")).status,404);

@@ -22,7 +22,7 @@ export async function announce(db:DB, args:{actor:string;thread:string;key:strin
    const mention=named.has(recipient_id);
    const prefix=mention?"Mention":kind==="answer"?"Answer accepted":kind==="status"?"Status changed":"Reply";
    return {recipient_id,actor_id:actor,event_type:kind==="status"||kind==="answer"?"collaboration_status":"discussion_reply",
-     resource_key:(mention?"mention:":kind+":")+key,title:(prefix+": "+title).slice(0,200),href,
+     resource_key:(mention?"mention:":kind+":")+key,title:(prefix+": "+title).slice(0,200),href:href.split("#")[0],
      body:mention?"A contributor mentioned you in a public discussion.":"Open the discussion for the latest update."};
  });
  if(rows.length){
