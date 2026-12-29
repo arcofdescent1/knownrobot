@@ -27,7 +27,7 @@ export default async function Help({searchParams}:{searchParams:Promise<{thread?
  const me=user?.id,own=mine.data||[];
  const current=thread?threads[0]:null;
  if(thread&&!current)notFound();
- const queue=threads.filter(open).filter(t=>!q||[t.title,t.kind,...t.tags||[]].join(" ").toLowerCase().includes(String(q).toLowerCase())).sort((a,b)=>a.created_at.localeCompare(b.created_at));
+ const queue=threads.filter(open).filter(t=>!q||[t.title,t.kind,...t.tags||[]].join(" ").toLowerCase().includes(String(q).toLowerCase())).sort((a,b)=>Number(!a.author_id)-Number(!b.author_id)||a.created_at.localeCompare(b.created_at));
  const experts=records.filter(r=>r.kind==="expert"&&reviewed(r));
  const events=records.filter(r=>r.kind==="session"&&reviewed(r)).sort((a,b)=>a.details.start.localeCompare(b.details.start));
  const setups=records.filter(r=>r.kind==="setup"&&reviewed(r));
@@ -52,7 +52,7 @@ export default async function Help({searchParams}:{searchParams:Promise<{thread?
  {own.length>0&&<details><summary>Your submissions and commitments</summary>{own.filter(r=>!thread||!r.thread||r.thread===thread).map(r=><div key={r.id}><p>{r.kind} · {r.state} {r.thread&&<Link href={href(r.thread)}>View case</Link>}</p><Form kind="withdraw" label={"Withdraw "+r.kind} parent={r.id} thread={thread}/></div>)}</details>}
  {!own.some(r=>r.kind==="expert")&&<Volunteer/>}
  </section>}
- {current?<section className="rig-card"><h2>Case status · {current.status}</h2>
+ {current?<section className="rig-card"><h2>Case status · {current.status}</h2><p>{current.author_id?"Member question":"Editorial request · a contributor is invited to check this question."}</p>
  {claims.filter(c=>c.thread===current.id&&open(current)).map(c=><p key={c.id}>Reviewer · <Who entry={c}/> until {new Date(Date.parse(c.created_at)+86400000).toUTCString()}</p>)}
  {me&&hosts.has(me)&&open(current)&&<>
  {!claims.some(c=>c.thread===thread)&&me!==current.author_id&&<Form kind="claim" thread={thread} label="Take this case for 24 hours"/>}<Offer id={current.id}/></>}
@@ -60,9 +60,9 @@ export default async function Help({searchParams}:{searchParams:Promise<{thread?
  {focus.confirmation?<><h3>Confirmed by the question author</h3><Text entry={focus.confirmation}/></>:me===current.author_id?<Confirmation post={focus.reply.id} id={current.id}/>:<p>Awaiting author confirmation.</p>}</>}
  {me&&<SetupForm id={current.id}/>}
  </section>:<>
- <section className="rig-card"><h2>Open cases · {queue.length}</h2>
+ <section className="rig-card"><h2>Open cases · {queue.length}</h2><p>Member questions first, then editorial requests. Oldest first within each group.</p>
  <form action="/help"><label>Filter by topic or tag<input name="q" defaultValue={q} maxLength={80} placeholder="Camera, PushT, ACT…"/></label><button>Filter</button> <Link href="/help">Reset</Link></form>
- {queue.map(t=>{const c=claims.find(e=>e.thread===t.id);return <article key={t.id} className="kr-panel"><p>{t.kind.replaceAll("_"," ")} · {t.created_at.slice(0,10)}</p><h3><Case t={t}/></h3>
+ {queue.map(t=>{const c=claims.find(e=>e.thread===t.id);return <article key={t.id} className="kr-panel"><p>{t.author_id?"Member question":"Editorial request"} · {t.kind.replaceAll("_"," ")} · {t.created_at.slice(0,10)}</p><h3><Case t={t}/></h3>
  <p>{c?<>Reviewer · <Who entry={c}/></>:"Awaiting a volunteer"}</p><Link href={threadPath(t)}>Read and reply →</Link></article>})}
  {!queue.length&&<p>No open questions match.</p>}
  <h3>Approved reviewers</h3>{experts.map(e=><p key={e.id}><Who entry={e}/> · {e.details.topic} · <a href={e.details.evidence} rel="nofollow ugc">Public work ↗</a></p>)}
