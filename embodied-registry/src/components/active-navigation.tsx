@@ -23,6 +23,7 @@ const primaryItems: NavigationItem[] = [
 
 const accountItems: NavigationItem[] = [
   { href: "/dashboard", label: "Overview" },
+  { href: "/my-robot", label: "My Robot" },
   { href: "/messages", label: "Messages" },
   { href: "/notifications", label: "Notifications" },
   { href: "/contributions", label: "Contributions" },

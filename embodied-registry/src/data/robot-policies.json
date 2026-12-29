@@ -1,0 +1,528 @@
+[
+  {
+    "title": "ACT ALOHA transfer cube · human",
+    "url": "https://huggingface.co/lerobot/act_aloha_sim_transfer_cube_human",
+    "pin": "27aff44aa5fdde6442ecfbb38cfa41d6a8edbd4f",
+    "family": "ALOHA",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.images.top",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          14
+        ],
+        "visual": false
+      },
+      {
+        "key": "action",
+        "shape": [
+          14
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "ACT ALOHA insertion · human",
+    "url": "https://huggingface.co/lerobot/act_aloha_sim_insertion_human",
+    "pin": "e133f1d5f02dac41ee9611fe089b46948aabb23f",
+    "family": "ALOHA",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.images.top",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          14
+        ],
+        "visual": false
+      },
+      {
+        "key": "action",
+        "shape": [
+          14
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "ACT SO-101 blue cube simulation",
+    "url": "https://huggingface.co/lerobot/so101_sim_blue_cube_act",
+    "pin": "70994b065a496ac5ce895daeb2b286a50ceaafe4",
+    "family": "SO-101",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.state",
+        "shape": [
+          6
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.front",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.wrist",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          6
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "Diffusion PushT · image",
+    "url": "https://huggingface.co/lerobot/diffusion_pusht",
+    "pin": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "family": "PushT",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.image",
+        "shape": [
+          3,
+          96,
+          96
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          2
+        ],
+        "visual": false
+      },
+      {
+        "key": "action",
+        "shape": [
+          2
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "Diffusion PushT · keypoints",
+    "url": "https://huggingface.co/lerobot/diffusion_pusht_keypoints",
+    "pin": "fb2cd6fca7ed06eddcc818d379495b4e558575fd",
+    "family": "PushT",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.environment_state",
+        "shape": [
+          16
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          2
+        ],
+        "visual": false
+      },
+      {
+        "key": "action",
+        "shape": [
+          2
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "VQ-BeT PushT",
+    "url": "https://huggingface.co/lerobot/vqbet_pusht",
+    "pin": "7ce0176df21f24097fec4f1d3ffbb95573eaffc3",
+    "family": "PushT",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.image",
+        "shape": [
+          3,
+          96,
+          96
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          2
+        ],
+        "visual": false
+      },
+      {
+        "key": "action",
+        "shape": [
+          2
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "SmolVLA MetaWorld",
+    "url": "https://huggingface.co/lerobot/smolvla_metaworld",
+    "pin": "8d82bdf3487776404e5e863f585c9d5210b96d14",
+    "family": "MetaWorld",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.state",
+        "shape": [
+          4
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.camera1",
+        "shape": [
+          3,
+          480,
+          480
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          4
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "SmolVLA LIBERO Plus",
+    "url": "https://huggingface.co/lerobot/smolvla_libero_plus",
+    "pin": "bb424c8a430f483a7e9aafb24a1a47f5c951eae5",
+    "family": "LIBERO",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.state",
+        "shape": [
+          8
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.camera1",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.camera2",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.empty_camera_0",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.empty_camera_1",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          7
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "XVLA LIBERO",
+    "url": "https://huggingface.co/lerobot/xvla-libero",
+    "pin": "8e6aeef01f634f5d3b5be4340328f19cc2c25a65",
+    "family": "LIBERO",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.images.image",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.image2",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          9
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.empty_camera_0",
+        "shape": [
+          3,
+          224,
+          224
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          20
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "Pi0.5 LIBERO fine-tune v044",
+    "url": "https://huggingface.co/lerobot/pi05_libero_finetuned_v044",
+    "pin": "7152f13e34c6c115d808aea0e5d08aca74eac14b",
+    "family": "LIBERO",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.images.image",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.image2",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          8
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.empty_camera_0",
+        "shape": [
+          3,
+          224,
+          224
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          7
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "ACT PushT",
+    "url": "https://huggingface.co/aadarshram/act_pusht",
+    "pin": "6d403b142934aaef61fc07f5eec1515c4325751f",
+    "family": "PushT",
+    "context": "Simulation",
+    "features": [
+      {
+        "key": "observation.image",
+        "shape": [
+          3,
+          96,
+          96
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.state",
+        "shape": [
+          2
+        ],
+        "visual": false
+      },
+      {
+        "key": "action",
+        "shape": [
+          2
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "SO-101 Ball-in-Cup ACT",
+    "url": "https://huggingface.co/abdul004/so101_act_policy_v5",
+    "pin": "c14c7f4108c07c0c04ec90b7f110213130c14a9f",
+    "family": "SO-101",
+    "context": "Physical",
+    "features": [
+      {
+        "key": "observation.state",
+        "shape": [
+          6
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.wrist",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.overhead",
+        "shape": [
+          3,
+          480,
+          640
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          6
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "title": "SmolVLA base",
+    "url": "https://huggingface.co/lerobot/smolvla_base",
+    "pin": "d9f33c94a60fb382c90dea2164c96845bd955e28",
+    "family": "",
+    "context": "",
+    "features": [
+      {
+        "key": "observation.state",
+        "shape": [
+          6
+        ],
+        "visual": false
+      },
+      {
+        "key": "observation.images.camera1",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.camera2",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "observation.images.camera3",
+        "shape": [
+          3,
+          256,
+          256
+        ],
+        "visual": true
+      },
+      {
+        "key": "action",
+        "shape": [
+          6
+        ],
+        "visual": false
+      }
+    ],
+    "dependencies": []
+  }
+]
