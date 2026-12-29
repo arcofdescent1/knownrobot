@@ -8,12 +8,13 @@ import {SiteHeader} from "@/components/site-header";
 export const metadata={robots:{index:false}};
 export default async function Community(){
  const {service,reportStart}=await requireOperator();
- const [outreach,metrics,reports,messages,returns,traffic,diagnostics]=await Promise.all([
+ const [outreach,metrics,reports,messages,returns,traffic,diagnostics,decisions]=await Promise.all([
  service.rpc("outreach_results"),service.rpc("community_metrics"),
  service.from("community_reports").select("id,reason,details,created_at,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
  service.from("message_reports").select("id,reason,status").eq("status","open").limit(100), service.rpc("contributor_returns"),
  service.from("traffic_counts").select("landing,channel,event,hits").gte("day",reportStart).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000),
- service.from("traffic_counts").select("event,hits").gte("day",reportStart).neq("channel","qa").in("event",["doctor_matched","doctor_unmatched","diagnostic_copy","diagnostic_guide","diagnostic_compare","diagnostic_question_start","diagnostic_resolved","diagnostic_blocked"]).limit(1000)
+ service.from("traffic_counts").select("event,hits").gte("day",reportStart).neq("channel","qa").in("event",["doctor_matched","doctor_unmatched","diagnostic_copy","diagnostic_guide","diagnostic_compare","diagnostic_question_start","diagnostic_resolved","diagnostic_blocked"]).limit(1000),
+ service.from("community_reports").select("id,thread_id,target_id,reason,reviewed_at,decision,review_note").not("decision","is",null).order("reviewed_at",{ascending:false}).limit(25),
  ]);
  if(metrics.error||reports.error||messages.error)throw Error("Community data unavailable");
  const sources=new Map<string,Record<string,number>>();
@@ -59,6 +60,12 @@ export default async function Community(){
  <form className="identity-form" action={moderate}><label>Private review note<textarea name="note" maxLength={500}/></label><input type="hidden" name="report" value={r.id}/>
  <button name="decision" value="dismiss">Dismiss report</button><details><summary>Moderate</summary><button name="decision" value="remove">Replace reported content with a removal notice</button></details></form></article>
  })}
+ {!reports.data.length&&<p>No public reports awaiting review.</p>}
+ <details><summary>Recent forum decisions</summary>
+ {decisions.error?<p>Review history is unavailable.</p>:decisions.data.map(r=><article key={r.id}>
+ <strong>{r.thread_id===r.target_id?"Discussion":"Reply"} · {r.reason} · {r.decision==="remove"?"Removed":"Dismissed"}</strong>
+ <p>{new Date(r.reviewed_at).toLocaleString("en-US")} · {r.review_note||"No review note"}</p>
+ </article>)}</details>
  <h2>Private message reports</h2><p>{messages.data.length} open. Private text is excluded.</p>
  {messages.data.map(r=><p key={r.id}>{r.reason} · {r.id}</p>)}</main></>
 }
