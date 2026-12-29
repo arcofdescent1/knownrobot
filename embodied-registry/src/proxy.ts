@@ -17,6 +17,21 @@ function rewriteMissing(request: NextRequest, path: string) {
 // private records and missing records must remain indistinguishable.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const discussion = pathname.match(/^\/discussions\/([^/]+)\/?$/);
+  if (discussion) {
+    const id=discussion[1];
+    if (["missing","new","network"].includes(id)) return NextResponse.next();
+    const absent=()=>rewriteMissing(request,"/discussions/missing");
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return absent();
+    try {
+      const db=getPublicSupabaseClient();
+      if (db) {
+        const {data,error}=await db.from("discussion_threads").select("id").eq("id",id).is("artifact_id",null).maybeSingle().retry(false);
+        if (!error&&!data) return absent();
+      }
+    } catch { /* Let the page report temporary service errors. */ }
+    return NextResponse.next();
+  }
   if (pathname === "/help") {
     const ids = request.nextUrl.searchParams.getAll("thread");
     if (!ids.length) return refreshIdentity(request);
@@ -52,4 +67,4 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/help", "/field-notes/:slug", "/evaluations/:id", "/account/:path*", "/dashboard/:path*", "/my-robot/:path*", "/messages/:path*", "/notifications/:path*", "/settings/:path*", "/organizations/:path*", "/contributions/:path*", "/submit/:path*", "/auth/:path*", "/login", "/signup", "/forgot-password", "/reset-password"] };
+export const config = { matcher: ["/discussions/:id", "/help", "/field-notes/:slug", "/evaluations/:id", "/account/:path*", "/dashboard/:path*", "/my-robot/:path*", "/messages/:path*", "/notifications/:path*", "/settings/:path*", "/organizations/:path*", "/contributions/:path*", "/submit/:path*", "/auth/:path*", "/login", "/signup", "/forgot-password", "/reset-password"] };
