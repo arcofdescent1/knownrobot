@@ -1,4 +1,5 @@
 "use server";
+import { readConversation } from "@/lib/conversation-read";
 import { getFieldNote } from "@/lib/field-notes";
 import {validSource} from "@/lib/outreach";
 import { revalidatePath } from "next/cache";
@@ -237,12 +238,11 @@ export async function reportConversation(_: CommunityState, form: FormData): Pro
   } catch (error) { return fail(error instanceof Error ? error.message : "Report failed."); }
 }
 
-export async function markConversationRead(form: FormData) {
+export async function markConversationRead(id: string, through: string) {
   const { user, service } = await context();
-  const id = String(form.get("conversation_id") || "");
-  const conversation = await service.from("message_conversations").select("id,requester_id,recipient_id").eq("id", id).maybeSingle();
-  if (!conversation.data || ![conversation.data.requester_id, conversation.data.recipient_id].includes(user.id)) return;
-  await service.from("direct_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", id).eq("recipient_id", user.id).is("read_at", null);
-  revalidatePath("/messages"); revalidatePath("/dashboard");
+  if (await readConversation(service, user.id, { id, through })) {
+    revalidatePath("/messages");
+    revalidatePath("/notifications");
+    revalidatePath("/dashboard");
+  }
 }
-

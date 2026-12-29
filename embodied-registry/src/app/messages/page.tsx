@@ -15,7 +15,8 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata=pageMetadata("/messages","Messages — Known Robot","Consent-based private artifact coordination.",{index:false});
 export const dynamic="force-dynamic";
 const one=<T,>(value:T|T[]|null|undefined)=>Array.isArray(value)?value[0]:value;
-export default async function MessagesPage({searchParams}:{searchParams:Promise<{conversation?:string;person?:string}>}){const query=await searchParams;const{user}=await requireIdentity("/messages?"+new URLSearchParams({...(query.person?{person:query.person}:{}),...(query.conversation?{conversation:query.conversation}:{})}));const service=getServiceSupabaseClient();if(!service)throw new Error("Message service unavailable.");const [profile,conversations,unread,shared]=await Promise.all([
+export default async function MessagesPage({searchParams}:{searchParams:Promise<{conversation?:string;person?:string}>}){const query=await searchParams;const{user}=await requireIdentity("/messages?"+new URLSearchParams({...(query.person?{person:query.person}:{}),...(query.conversation?{conversation:query.conversation}:{})}));const service=getServiceSupabaseClient();if(!service)throw new Error("Message service unavailable.");const through = new Date().toISOString();
+ const [profile,conversations,unread,shared]=await Promise.all([
  service.from("profiles").select("handle").eq("id",user.id).maybeSingle(),
  service.from("message_conversations").select("id,requester_id,recipient_id,status,updated_at,requester:profiles!message_conversations_requester_id_fkey(handle,display_name,avatar_url),recipient:profiles!message_conversations_recipient_id_fkey(handle,display_name,avatar_url),artifacts(slug,title),direct_messages(body,created_at)")
  .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("updated_at",{ascending:false}).limit(100)
@@ -42,7 +43,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  <div className={"dm-work"+(selected?" dm-open":"")}>
  <Sidebar rows={rows} key={selected?.id+String(selected?.status)} selected={selected?.id}/>
  {selected?<section className="dm-thread" key={selected.id}>
- {selected.unread&&<MessageReadReceipt conversationId={selected.id}/>}
+ <MessageReadReceipt conversationId={selected.id} through={through}/>
  <div className="dm-head"><Link href="/messages" className="dm-back" aria-label="Back to inbox"><ArrowLeft size={20}/></Link>
  <MemberAvatar name={selected.name} src={selected.photo}/>
  <div><strong>{selected.name}</strong>{selected.handle&&<small>@{selected.handle}</small>}</div>
