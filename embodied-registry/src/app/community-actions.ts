@@ -1,4 +1,5 @@
 "use server";
+import { batchProblem, objectKey, limit } from "@/lib/dm-file";
 import { prepareUpload } from "@/lib/dm-upload";
 import { signalInboxes } from "@/lib/inbox-live";
 import { readConversation } from "@/lib/conversation-read";
@@ -188,8 +189,10 @@ export async function respondToConversation(_: CommunityState, form: FormData): 
 export async function sendDirectMessage(_: CommunityState, form: FormData): Promise<CommunityState> {
   try {
     const { user, service } = await context();
-    const file = form.get("attachment");
-    const upload = file instanceof File && file.name ? file : null;
+    const files = form.getAll("attachment").filter((f): f is File => f instanceof File);
+    const problem = batchProblem(files);
+    if (problem) return fail(problem);
+    const upload = files[0];
     const body = String(form.get("body") ?? "").trim();
     const parsed = directMessageSchema.safeParse({ ...Object.fromEntries(form), body: body || (upload ? "Attachment: " + upload.name : "") });
     if (!parsed.success) return fail(parsed.error.issues[0].message);
@@ -205,16 +208,25 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
     if ((recent.count || 0) >= 20) return fail("Hourly message limit reached. Try again later.");
     const id = crypto.randomUUID();
     const bucket = service.storage.from("dm-private");
-    const prepared = upload ? await prepareUpload(upload) : null;
-    if (prepared) {
-      const stored = await bucket.upload(id, prepared.data, { contentType:"application/octet-stream" });
-      if (stored.error) return fail("Upload failed. Check the file and retry.");
+    const prepared = [];
+    for (const file of files) prepared.push(await prepareUpload(file));
+    const metadata = prepared.map(({data,type},i)=>({name:files[i].name,bytes:data.length,type}));
+    if (metadata.reduce((n,f)=>n+f.bytes,0)>limit) return fail("Processed images exceed the 3 MiB total.");
+    const keys:string[] = [];
+    for (const part of prepared) {
+      const key = objectKey(id,keys.length);
+      const stored = await bucket.upload(key, part.data, { contentType:"application/octet-stream" });
+      if (stored.error) {
+        if (keys.length) await bucket.remove(keys);
+        return fail("Upload failed. Check the files and retry.");
+      }
+      keys.push(key);
     }
     const sent = await service.from("direct_messages").insert({ id, conversation_id: conversation.data.id, sender_id: user.id, recipient_id: other, body: parsed.data.body,
-      ...(prepared && { attachment_name:upload!.name, attachment_bytes:prepared.data.length, attachment_type:prepared.type })
+      ...(upload && { attachment_name:upload.name, attachment_bytes:metadata[0].bytes, attachment_type:metadata[0].type, extra_files:metadata.slice(1) })
     }).select("id").single();
     if (sent.error) {
-      if (prepared) await bucket.remove([id]);
+      if (keys.length) await bucket.remove(keys);
       throw sent.error;
     }
     await activity(service, user.id, "direct_message_sent", conversation.data.id, sent.data.id);

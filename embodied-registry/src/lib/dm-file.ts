@@ -6,3 +6,19 @@ export function fileProblem(file: File) {
       !extensions.split(",").includes(file.name.slice(file.name.lastIndexOf(".")).toLowerCase()))
     return "Use a short, simple filename and a supported image, log or configuration format.";
 }
+
+export function batchProblem(files: File[]) {
+  if (files.length > 5) return "Choose up to five attachments per message.";
+  for (const file of files) {
+    const problem = fileProblem(file);
+    if (problem) return problem;
+  }
+  if (files.reduce((sum,file)=>sum+file.size,0)>limit) return "Attachments must total 3 MiB or less.";
+}
+
+export type Attachment = { name:string; bytes:number; type:string };
+export function attachments(m:{attachment_name:string|null; attachment_bytes:number; attachment_type:string; extra_files:Attachment[]}):Attachment[] {
+  if (!m.attachment_name) return [];
+  return [{name:m.attachment_name,bytes:m.attachment_bytes,type:m.attachment_type},...(m.extra_files ?? [])];
+}
+export const objectKey = (id:string,index:number) => index ? id+"-"+index : id;

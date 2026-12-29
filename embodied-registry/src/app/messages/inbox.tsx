@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRef,useState,useEffect,type ReactNode} from "react";
 import {Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
 import {MemberAvatar} from "@/components/member-avatar";
-import {extensions,fileProblem} from "@/lib/dm-file";
+import {extensions,batchProblem} from "@/lib/dm-file";
 import {readDiagnostic} from "@/lib/diagnostic";
 import {sendDirectMessage} from "@/app/community-actions";
 import {initialCommunityState} from "@/lib/community-contract";
@@ -44,9 +44,16 @@ export function History({children,last}:{children:ReactNode;last?:string}){
 export function Composer({id}:{id:string}){
  const [body,setBody]=useState(""),[attach,setAttach]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const typing=useTyping(id);
- const [file,setFile]=useState<File|null>(null);
+ const [files,setFiles]=useState<File[]>([]);
+ const [drag,setDrag]=useState(false);
  const picker=useRef<HTMLInputElement>(null);
- function clearFile(){setFile(null);if(picker.current)picker.current.value=""}
+ function add(incoming:File[]){
+  if(busy||!incoming.length)return;
+  const next=[...files,...incoming];
+  const problem=batchProblem(next);
+  setError(problem||"");
+  if(!problem)setFiles(next);
+ }
  const input=useRef<HTMLInputElement>(null);
  function include(){
   try{
@@ -57,25 +64,33 @@ export function Composer({id}:{id:string}){
    setBody(next.trim());setAttach(false);setError("");
   }catch{setError("Paste a pinned KnownRobot report URL from the validator.")}
  }
- return <form className="dm-compose" onSubmit={async e=>{
+ return <form className={drag?"dm-compose dm-drop":"dm-compose"}
+ onDragOver={e=>{if(e.dataTransfer.types.includes("Files")){e.preventDefault();setDrag(true)}}}
+ onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setDrag(false)}}
+ onDrop={e=>{e.preventDefault();setDrag(false);add(Array.from(e.dataTransfer.files))}}
+ onPaste={e=>{
+   const images=Array.from(e.clipboardData.files).filter(f=>f.type.startsWith("image/"));
+   if(images.length){e.preventDefault();add(images.map((f,i)=>new File([f],"paste-"+(files.length+i+1)+"."+f.type.slice(6),{type:f.type})))}
+ }}
+ onSubmit={async e=>{
   e.preventDefault();if(busy)return;typing(false);
-  const form=new FormData(e.currentTarget);if(file)form.set("attachment",file);setBusy(true);setError("");
+  const form=new FormData(e.currentTarget);for(const file of files)form.append("attachment",file);setBusy(true);setError("");
   try{const result=await sendDirectMessage(initialCommunityState,form);
-   if(result.ok){setBody("");clearFile()}else setError(result.message);
+   if(result.ok){setBody("");setFiles([])}else setError(result.message);
   }catch{setError("Delivery uncertain. Check the thread before retrying.")}finally{setBusy(false)}
  }}>
  <input type="hidden" name="conversation_id" value={id}/>
- <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required={!file} disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
+ <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required={!files.length} disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
  {attach&&<div className="dm-row"><input type="url" aria-label="Diagnostic report URL" ref={input} placeholder="Paste public report URL" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();include()}}}/><button type="button" onClick={include}>Insert</button></div>}
- <input hidden ref={picker} type="file" aria-label="Choose attachment" accept={extensions} disabled={busy} onChange={e=>{
-  const f=e.target.files?.[0];if(!f)return;
-  const problem=fileProblem(f);setError(problem||"");
-  if(problem)clearFile();else setFile(f);
+ <input hidden multiple ref={picker} type="file" aria-label="Choose attachments" accept={extensions} disabled={busy} onChange={e=>{
+  add(Array.from(e.target.files||[]));e.target.value="";
  }}/>
- {file&&<div className="dm-row dm-picked"><span>{file.name} · {Math.ceil(file.size/1024)} KiB</span><button type="button" disabled={busy} aria-label="Remove attachment" onClick={clearFile}><X size={16}/></button></div>}
- <small>{file?"Remove secrets and personal data before sending.":"Images, logs or configs · 3 MiB max"}</small>
+ <div className="dm-queue" aria-live="polite">{files.map((file,i)=><div key={i} className="dm-row dm-picked">
+ <span>{file.name} · {Math.ceil(file.size/1024)} KiB</span>
+ <button type="button" disabled={busy} aria-label={"Remove "+file.name} onClick={()=>{setFiles(files.filter((_,j)=>j!==i));setError("")}}><X size={16}/></button></div>)}</div>
+ <small>{drag?"Drop files here":files.length?files.length+"/5 · "+Math.ceil(files.reduce((n,f)=>n+f.size,0)/1024)+" / 3072 KiB · Remove secrets before sending.":"Drop files or paste images · 5 files · 3 MiB total"}</small>
  {error&&<p role="alert">{error}</p>}
  <div className="dm-row dm-tools"><button type="button" disabled={busy} onClick={()=>picker.current?.click()}><Paperclip size={16}/>Attach</button>
  <button type="button" disabled={busy} aria-label="Diagnostic report" aria-expanded={attach} onClick={()=>{setAttach(!attach);setError("")}}><FileText size={16}/>{attach?"Cancel":"Report"}</button>
- <button className="dm-primary" disabled={busy||attach||(!file&&!body.trim())||body.trim().length===1}><Send size={16}/>{busy?"Sending…":"Send"}</button></div></form>
+ <button className="dm-primary" disabled={busy||attach||(!files.length&&!body.trim())||body.trim().length===1}><Send size={16}/>{busy?"Sending…":"Send"}</button></div></form>
 }
