@@ -106,7 +106,7 @@ dialog.dm-viewer .dm-enlarged img{width:200%;height:200%}
 .dm-actions textarea{display:block;width:100%;min-width:0;min-height:86px;font:inherit;padding:8px;color:#132820;background:white;border-radius:9px}
 .dm-history article .dm-parent,.dm-reply{display:block;padding:7px 10px;border-left:3px solid currentColor;background:#819d9726;color:inherit;font-size:14px;overflow-wrap:anywhere}
 .dm-reply{display:flex}
-.dm-history article:target{outline:3px solid #cf9328;outline-offset:2px;scroll-margin:12px}
+.dm-history article[data-focused=true],.dm-history article:target{outline:3px solid #cf9328;outline-offset:2px;scroll-margin:12px}
 
 .dm-app .dm-tabs{gap:4px;padding:0 6px;flex-wrap:wrap}
 .dm-app .dm-tabs button:not(dialog *){font-size:13px;padding:9px 5px;gap:4px}

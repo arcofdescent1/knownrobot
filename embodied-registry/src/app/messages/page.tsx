@@ -73,7 +73,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  <div className="dm-context"><Box size={17}/>{selected.slug?<Link href={"/artifacts/"+selected.slug}>{selected.title} <ArrowUpRight size={14}/></Link>:selected.title}
  {!!pins?.data?.length&&<Lookup pins={pins.data.map(m=>({...m,excerpt:m.body.slice(0,140)}))}/>}
  <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
- <History focus={query.focus} last={history.at(-1)?.id}>{history.map(m=><article id={"message-"+m.id} key={m.id} className={m.sender_id===user.id?"dm-own":""}>
+ <History focus={query.focus} last={history.at(-1)?.id}>{history.map(m=><article data-focused={query.focus===m.id?"true":undefined} id={"message-"+m.id} key={m.id} className={m.sender_id===user.id?"dm-own":""}>
  {m.reply_to&&(snippets[m.reply_to]?<a className="dm-parent" href={"#message-"+m.reply_to}>↳ {snippets[m.reply_to]}</a>:<small>Earlier message</small>)}
  {(!m.attachment_name||m.body!=="Attachment: "+m.attachment_name)&&<p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>}
  {m.attachment_name&&(selected.status==="accepted"?attachments(m).map((file,index)=><div key={index}>
