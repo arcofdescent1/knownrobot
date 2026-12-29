@@ -1,3 +1,4 @@
+import {HelpReview} from "./help";
 import {NetworkAdmin} from "./network";
 import {sources as invitations} from "@/lib/outreach";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export default async function Community(){
   counts[row.event]=(counts[row.event]||0)+Number(row.hits);
   sources.set(label,counts);
  }
- return <><SiteHeader/><main className="app-page"><h1>Community health</h1><NetworkAdmin/><Link href="/operator/mcp">MCP adoption →</Link>
+ return <><SiteHeader/><main className="app-page"><h1>Community health</h1><HelpReview/><NetworkAdmin/><Link href="/operator/mcp">MCP adoption →</Link>
  <p>Last 28 days. Questions, replies, votes and subscriptions exclude accounts on the measurement exclusion list. Active subscriptions and open reports are current totals. Response counts include recent questions still inside their first 48 hours.</p>
  <div className="kpi-grid">{Object.entries(metrics.data||{}).map(([name,n])=><article className="kpi-card" key={name}><strong>{String(n)}</strong><h3>{name}</h3></article>)}</div>
  <h2>Diagnostic outcomes · 28 days</h2>

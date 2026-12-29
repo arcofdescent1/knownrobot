@@ -7,7 +7,7 @@ export const metadata: Metadata = pageMetadata("/participate", "Contribute robot
 
 export default function ParticipatePage(){
  return <><SiteHeader/><main className="kr-doctor-page">
- <p className="eyebrow">Community contributions</p><h1>Help verify one detail</h1>
+ <p className="eyebrow">Community contributions</p><h1>Help verify one detail</h1><Link href="/help">Volunteer for the expert queue or record a reproduction →</Link>
  <p>Start with a public file or a result you can reproduce. A missing setting is worth documenting.</p>
  <div className="kr-panel"><h2>Review an open question</h2><p>Compare a camera key or trace a command rate. Cite the filename and revision you inspected.</p><Link href="/discussions">Find a question →</Link></div>
  <div className="kr-panel"><h2>Document a blocker</h2><p>Share what you expected, what you observed and what you could not check. Separate a blocked attempt from a failed trial.</p><Link href="/discussions/new">Start a discussion →</Link></div>

@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "./doctor.css";
 @import "./robot.css";
+.help-desk a{color:#155a40;text-decoration:underline;text-underline-offset:3px}
+.help-desk{overflow-wrap:anywhere}
+.help-desk textarea{display:block;width:100%;padding:10px;background:white;border:1px solid #9caea5;border-radius:6px;font-size:16px}
+.help-desk details{margin:14px 0}
+.help-desk input[type=checkbox]{width:auto;display:inline-block}
+.help-desk section{scroll-margin-top:90px}
+.help-desk button{background:#174b39;color:white}
+.help-desk button:hover{background:#12392e}
 
 :root { --ink:#17221f; --muted:#65716d; --line:#dfe5e1; --paper:#f7f9f6; --panel:#fff; --forest:#123e32; --green:#1b7f5b; --lime:#c9f36a; }
 * { box-sizing:border-box; }

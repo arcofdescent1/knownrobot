@@ -27,7 +27,7 @@ export default async function Home() {
        <Link href="/robot-doctor"><b>Fix an error →</b><span>Paste a traceback into Robot Doctor</span></Link>
        <Link href="#compare"><b>Compare repositories ↓</b><span>Check policy and dataset fit</span></Link>
        <Link href="/discover"><b>Find a policy →</b><span>Browse by robot or task</span></Link>
-       <Link href="/discussions"><b>Get help →</b><span>Ask about your setup</span></Link>
+       <Link href="/help"><b>Get help →</b><span>Ask about your setup</span></Link>
       </nav>
       <h1 id="compare">Do your policy and dataset line up?</h1>
       <WebValidator initialMode="compare" />
