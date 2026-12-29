@@ -15,7 +15,10 @@ test("revision review detects processor additions and action changes separately"
  const config=n=>({path:"config.json",text:JSON.stringify({type:"act",input_shapes:{state:[6]},output_shapes:{action:[n]}})});
  const a={files:[config(6)],revisionUrl:"before"},b={files:[config(7),{path:"policy_preprocessor.json",text:"{}"}],revisionUrl:"after"};
  const d=impact(a,b);
- assert.equal(d.changes.length,2);
+ assert.equal(d.changes.length,3);
+ const changed={...b,files:[config(7),{path:"policy_preprocessor.json",text:'{"edited":true}'}]};
+ assert.equal(impact(b,changed).changes.length,1);
+ assert.equal(impact(b,changed).changes[0].field,"File \u00b7 policy_preprocessor.json");
  assert.match(d.issue,/policy_preprocessor/);
  assert.ok(d.changes.some(c=>c.field.includes("action")));
  assert.equal(impact(a,a).changes.length,0);

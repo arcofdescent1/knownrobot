@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {inspectDataset,inspectPolicy} from "./inspectors";
 import type {ValidationInput} from "./web-validator-contract";
 
@@ -23,7 +24,7 @@ export function snapshot(input:ValidationInput,dataset:boolean){
  const warnings=[...info.warnings];
  for(const f of input.files){
   if(f.omitted)warnings.push(f.path+" was omitted");
-  if(f.path.endsWith(".json"))add("File · "+f.path,f.omitted?"Unreadable":"Present");
+  if(f.path.endsWith(".json"))add("File · "+f.path,f.omitted||f.text===undefined?"Unreadable":"Present · "+createHash("sha256").update(f.text).digest("hex").slice(0,16));
  }
  return {fields,warnings};
 }
@@ -33,7 +34,7 @@ export function impact(a:ValidationInput,b:ValidationInput,dataset=false){
  for(const key of new Set([...left.fields.keys(),...right.fields.keys()])){
   const before=left.fields.get(key),after=right.fields.get(key);
   if(before===after)continue;
-  const next=key.startsWith("File")?"Review loader and processor requirements before changing pins.":
+  const next=key.startsWith("File")?"Inspect the JSON diff. Formatting alone can change a digest. Check loader and processor requirements before changing pins.":
     /^(input|output|dataset) ·/.test(key)?"Compare one processed sample, feature order, shape and units.":
     /Rate|steps|Chunk/.test(key)?"Verify the control clock, sampling offsets and horizon offline.":
     "Recheck the training environment and rerun a pinned offline comparison.";
@@ -41,7 +42,7 @@ export function impact(a:ValidationInput,b:ValidationInput,dataset=false){
  }
  const warnings=[...left.warnings.map(w=>"Baseline: "+w),...right.warnings.map(w=>"Candidate: "+w)];
  const title=changes.length?"Review "+changes.length+" metadata change"+(changes.length===1?"":"s"):warnings.length?"Inconclusive metadata comparison":"No changes detected in compared fields";
- const scope="Selected metadata and JSON file presence only. Weights, processor behavior and hardware were not tested.";
+ const scope="Selected metadata and JSON presence and content digests only. Weights, processor behavior and hardware were not tested.";
  const clean=(s:string)=>s.replace(/[^a-z0-9 ._/,:()[\]{}"→·-]/gi," ").slice(0,400);
  const issue=["## "+title,"","### Reproduce","- Baseline: "+a.revisionUrl,"- Candidate: "+b.revisionUrl,
  "Compare "+(dataset?"dataset":"policy")+" metadata at these pins in KnownRobot.","","### Observed",

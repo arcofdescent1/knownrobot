@@ -97,8 +97,13 @@ def analyze(data, reference=None):
         same = (fields.get("type") or fields.get("model_type"))
         left = data.get("policy", data)
         right = reference.get("policy", reference)
-        unchanged = lambda obj: {k: v for k, v in obj.items() if k not in ("n_action_steps", "n_obs_steps")}
-        if unchanged(left) == unchanged(right) and "n_action_steps" in target and same and same == (target.get("type") or target.get("model_type")) and all(
+        def unchanged(obj):
+            return {k: v for k, v in obj.items() if k not in ("n_action_steps", "n_obs_steps")}
+
+        def outer(obj):
+            return dict(obj, policy=None) if "policy" in obj else None
+
+        if outer(data) == outer(reference) and unchanged(left) == unchanged(right) and "n_action_steps" in target and same and same == (target.get("type") or target.get("model_type")) and all(
             c["field"] in ("n_action_steps", "n_obs_steps") for c in changes
         ) and target.get("n_action_steps", 0) <= target.get("chunk_size", 0) and "chunk_size" in target:
             for item in changes:
@@ -138,7 +143,7 @@ def run(args):
         print("Environment:", json.dumps(report["environment"]))
         print("Supported declarations:", len(report["fields"]))
         for item in report["changes"]:
-            print("-", item["field"], item["local"], "→", item["reference"])
+            print("-", item["field"], item["local"], "->", item["reference"])
         for warning in report["warnings"]:
             print("-", warning)
         print("Review-only replacements:", len(report["review_only_patch"]) // 2)
