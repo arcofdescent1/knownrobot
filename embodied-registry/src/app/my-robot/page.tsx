@@ -12,7 +12,7 @@ export default async function MyRobot({searchParams}:{searchParams:Promise<{sour
   const parsed=readDiagnostic("/validator?"+new URLSearchParams({mode:"policy",source,sourcePin}));
   preset={url:parsed.get("source")!,pin:parsed.get("sourcePin")!};
  }catch{/* Never submit invalid links. */}
- const {user,client}=await requireIdentity("/my-robot");
+ const {user,client}=await requireIdentity(preset?"/my-robot?"+new URLSearchParams({source:preset.url,sourcePin:preset.pin}):"/my-robot");
  const data=await readRobots(client,user.id);
  return <><SiteHeader/><main className="app-page"><AccountNav/>
  <header className="app-heading"><div><p className="eyebrow">Private workspace</p><h1>My Robot</h1>
