@@ -245,7 +245,7 @@ export async function reportConversation(_: CommunityState, form: FormData): Pro
 
 export async function markConversationRead(id: string, through: string) {
   const { user, service } = await context();
-  if (await readConversation(service, user.id, { id, through })) {
+  if (await readConversation(service, user.id, { id, through }, peer => signalInboxes(service, peer))) {
     signalInboxes(service, user.id);
     revalidatePath("/messages");
     revalidatePath("/notifications");

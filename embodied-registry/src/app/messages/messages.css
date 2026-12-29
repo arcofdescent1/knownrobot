@@ -61,3 +61,7 @@
 .dm-app:has(.dm-open){padding-top:10px}
 .dm-tabs{gap:6px;padding:0 8px;font-size:13px}
 }
+
+.dm-activity,.dm-receipt{display:inline-flex;align-items:center;gap:5px;margin-inline-start:8px;font-size:12px;font-weight:600;color:#156349;vertical-align:middle}
+.dm-activity>span{width:8px;height:8px;background:#19865f;border-radius:50%}
+.dm-receipt{font-size:11px;gap:3px}

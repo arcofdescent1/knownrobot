@@ -45,7 +45,13 @@ export function LiveInbox({viewer,update}:{viewer:ViewerShell;update:(next:Viewe
       window.clearTimeout(timer);
       timer = window.setTimeout(reconcile, 100);
     }
+    stream.addEventListener("activity", event => {
+      if (path === "/messages")
+        window.dispatchEvent(new CustomEvent("kr:activity", {detail:JSON.parse(event.data)}));
+    });
     stream.onmessage = event => {
+      if (event.data === "ready" && path === "/messages")
+        window.dispatchEvent(new Event("kr:ready"));
       connected = true;
       if (event.data === "changed") dirty = true;
       schedule();

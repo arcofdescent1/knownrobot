@@ -6,7 +6,7 @@ export function inboxChannel(db: SupabaseClient, account: string) {
   return db.channel("inbox:" + account, { config: { private: true } });
 }
 
-// Only an invalidation signal crosses Realtime. Re-read data with the viewer's session.
+// Refresh persisted data through the authenticated session. Never broadcast message bodies.
 export function signalInboxes(db: SupabaseClient, ...accounts: string[]) {
   after(async () => {
     try {

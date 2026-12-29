@@ -52,3 +52,14 @@ test("invalid receipts and nonmembers cannot mark a thread read",async()=>{
   assert.equal(await readConversation(db,"a",{id,through:"invalid"}),false);
   assert.equal(n[0].read_at,null);
 });
+
+test("only newly read messages in accepted conversations notify the sender",async()=>{
+  for(const status of ["pending","declined","closed","accepted"]){
+    const {db,message_conversations}=fixture();
+    message_conversations[0].status=status;
+    const seen=[];
+    await readConversation(db,"a",input,peer=>seen.push(peer));
+    await readConversation(db,"a",input,peer=>seen.push(peer));
+    assert.deepEqual(seen,status==="accepted"?["b"]:[]);
+  }
+});

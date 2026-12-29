@@ -1,4 +1,5 @@
 "use client";
+import {ActivityLabel,useTyping} from "./activity";
 import Link from "next/link";
 import {useRef,useState,useEffect,type ReactNode} from "react";
 import {Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send} from "lucide-react";
@@ -7,7 +8,7 @@ import {readDiagnostic} from "@/lib/diagnostic";
 import {sendDirectMessage} from "@/app/community-actions";
 import {initialCommunityState} from "@/lib/community-contract";
 
-type Item={id:string;name:string;handle:string;photo?:string|null;title:string;excerpt:string;updated:string;request:boolean;unread:boolean};
+type Item={id:string;status:string;name:string;handle:string;photo?:string|null;title:string;excerpt:string;updated:string;request:boolean;unread:boolean};
 export function Sidebar({rows,selected}:{rows:Item[];selected?:string}){
  const [filter,setFilter]=useState("");
  const [requests,setRequests]=useState(!!rows.find(r=>r.id===selected)?.request);
@@ -19,7 +20,7 @@ export function Sidebar({rows,selected}:{rows:Item[];selected?:string}){
  return <button key={String(flag)} aria-pressed={requests===flag} onClick={()=>setRequests(flag)}>{flag?<MailQuestion size={16}/>:<Inbox size={16}/>}{flag?"Requests":"Inbox"}{count>0&&<span>{count}</span>}</button>
  })}</div>
  {shown.map(r=><Link key={r.id} prefetch={false} href={"/messages?conversation="+r.id} className="dm-person" aria-current={r.id===selected?"page":undefined}>
- <MemberAvatar src={r.photo} name={r.name}/><div><strong>{r.name}</strong><span>{r.excerpt}</span><small>{r.title}</small></div>
+ <MemberAvatar src={r.photo} name={r.name}/><div><strong>{r.name}{r.status==="accepted"&&<ActivityLabel id={r.id} compact/>}</strong><span>{r.excerpt}</span><small>{r.title}</small></div>
  <div><time dateTime={r.updated} suppressHydrationWarning>{new Date(r.updated).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</time>{r.unread&&<i aria-label="Unread"/>}</div></Link>)}
  {!shown.length&&<p className="dm-none">{filter?"No matches. Try a different name or artifact.":requests?"No pending requests.":"No conversations yet. Start with a contributor who shares your work."}</p>}
  </aside>
@@ -41,6 +42,7 @@ export function History({children,last}:{children:ReactNode;last?:string}){
 
 export function Composer({id}:{id:string}){
  const [body,setBody]=useState(""),[attach,setAttach]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const typing=useTyping(id);
  const input=useRef<HTMLInputElement>(null);
  function include(){
   try{
@@ -52,14 +54,14 @@ export function Composer({id}:{id:string}){
   }catch{setError("Paste a pinned KnownRobot report URL from the validator.")}
  }
  return <form className="dm-compose" onSubmit={async e=>{
-  e.preventDefault();if(busy)return;
+  e.preventDefault();if(busy)return;typing(false);
   const form=new FormData(e.currentTarget);setBusy(true);setError("");
   try{const result=await sendDirectMessage(initialCommunityState,form);
    if(result.ok)setBody("");else setError(result.message);
   }catch{setError("Delivery uncertain. Check the thread before retrying.")}finally{setBusy(false)}
  }}>
  <input type="hidden" name="conversation_id" value={id}/>
- <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required disabled={busy} value={body} onChange={e=>setBody(e.target.value)}/>
+ <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
  {attach&&<div className="dm-row"><input type="url" aria-label="Diagnostic report URL" ref={input} placeholder="Paste public report URL" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();include()}}}/><button type="button" onClick={include}>Insert</button></div>}
  {error&&<p role="alert">{error}</p>}
  <div className="dm-row"><button type="button" disabled={busy} aria-expanded={attach} onClick={()=>{setAttach(!attach);setError("")}}><Paperclip size={16}/>{attach?"Cancel":"Diagnostic"}</button>

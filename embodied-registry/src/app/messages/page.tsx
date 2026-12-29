@@ -1,4 +1,6 @@
 import "./messages.css";
+import {ActivityProvider,ActivityLabel} from "./activity";
+import {Check,CheckCheck} from "lucide-react";
 import {ArrowLeft,Box,LockKeyhole,MessagesSquare,FileText,ArrowUpRight} from "lucide-react";
 import {Sidebar,Popup,Composer,History} from "./inbox";
 import {MemberAvatar} from "@/components/member-avatar";
@@ -34,28 +36,30 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    excerpt:c.direct_messages[0]?.body.slice(0,110)||c.status,updated:c.updated_at,request:c.status==="pending",unread:ids.has(c.id)};
  });
  const selected=rows.find(r=>r.id===query.conversation);
- const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
+ const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at,read_at").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
  if(messages.error)throw messages.error;
  const history=messages.data.reverse();
  return <><SiteHeader/><main className="app-page dm-app"><AccountNav/>
  <div className="dm-row dm-title"><h1>Messages</h1>
  <Popup initial={!!query.person}>{profile.data?.handle?<SharedWork rows={shared.data||[]} initial={query.person}/>:<p><Link href="/settings/profile?next=%2Fmessages">Complete your profile</Link> to request a conversation.</p>}</Popup></div>
+ <ActivityProvider ids={rows.filter(r=>r.status==="accepted").map(r=>r.id).sort().join(",")}>
  <div className={"dm-work"+(selected?" dm-open":"")}>
  <Sidebar rows={rows} key={selected?.id+String(selected?.status)} selected={selected?.id}/>
  {selected?<section className="dm-thread" key={selected.id}>
  <MessageReadReceipt conversationId={selected.id} through={through}/>
  <div className="dm-head"><Link href="/messages" className="dm-back" aria-label="Back to inbox"><ArrowLeft size={20}/></Link>
  <MemberAvatar name={selected.name} src={selected.photo}/>
- <div><strong>{selected.name}</strong>{selected.handle&&<small>@{selected.handle}</small>}</div>
+ <div><strong>{selected.name}{selected.status==="accepted"&&<ActivityLabel id={selected.id}/>}</strong>{selected.handle&&<small>@{selected.handle}</small>}</div>
  <small><LockKeyhole size={14}/> Private</small>
  {!["declined","closed"].includes(selected.status)&&<Popup safety><ConversationSafetyForm conversationId={selected.id}/></Popup>}</div>
  <div className="dm-context"><Box size={17}/>{selected.slug?<Link href={"/artifacts/"+selected.slug}>{selected.title} <ArrowUpRight size={14}/></Link>:selected.title}
  <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
  <History last={history.at(-1)?.id}>{history.map(m=><article key={m.id} className={m.sender_id===user.id?"dm-own":""}>
  <p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>
- <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC</time></article>)}</History>
+ <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC{selected.status==="accepted"&&m.sender_id===user.id&&<span className="dm-receipt" title={m.read_at?"Read "+new Date(m.read_at).toUTCString():"Message sent"}>
+ {m.read_at?<><CheckCheck size={15}/> Read</>:<><Check size={15}/> Sent</>}</span>}</time></article>)}</History>
  {selected.request&&(selected.incoming?<ConversationResponseForm conversationId={selected.id}/>:<p>Waiting for recipient approval.</p>)}
  {selected.status==="accepted"?<Composer id={selected.id}/>:!selected.request&&<p>Conversation {selected.status}.</p>}
  </section>:<div className="dm-empty"><MessagesSquare size={36}/><ActionEmptyState title={rows.length?"Choose a conversation":"Start with shared work"} description={rows.length?"Select a thread or review pending requests.":"Join a public discussion about an artifact. You can request a private conversation with someone working on it too."} actionHref="/discussions" actionLabel="Browse discussions"/></div>}
- </div></main></>
+ </div></ActivityProvider></main></>
 }

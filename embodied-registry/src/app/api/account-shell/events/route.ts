@@ -1,5 +1,6 @@
 import { getSessionClient } from "@/lib/supabase/session";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
+import { pulse } from "@/lib/chat-status";
 import { inboxChannel } from "@/lib/inbox-live";
 
 export const runtime = "nodejs";
@@ -37,6 +38,11 @@ export async function GET(request: Request) {
       request.signal.addEventListener("abort", stop, { once: true });
       emit("retry: 2500");
       channel.on("broadcast", { event: "changed" }, () => emit("data: changed"))
+        .on("broadcast", { event: "activity" }, ({payload}) => {
+          const signal = pulse.safeParse(payload);
+          if (signal.success && signal.data.thread)
+            emit("event: activity\ndata: " + JSON.stringify(signal.data));
+        })
         .subscribe(status => {
           if (status === "SUBSCRIBED") emit("data: ready");
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") stop();
