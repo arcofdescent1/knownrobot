@@ -22,6 +22,7 @@ export default async function SprintsPage() {
   return <>
     <SiteHeader />
     <main className="sprints-page">
+      {!applicationsOpen&&<aside className="kr-panel">This sprint is archived. <Link href="/discussions">Help verify an open question →</Link></aside>}
       <section className="sprint-hero">
         <div className="sprint-status">{applicationsOpen ? "Applications open" : "Applications closed"}</div>
         <p className="kicker">REPRODUCTION {sprint.id.toUpperCase()}</p>

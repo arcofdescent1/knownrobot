@@ -17,7 +17,7 @@ const primaryItems: NavigationItem[] = [
   { href: "/opportunities", label: "Contribute" },
   { href: "/validator", label: "Validator" },
   { href: "/assessments", label: "Assessments" },
-  { href: "/sprints", label: "Sprints" },
+  { href: "/robot-doctor", label: "Robot Doctor" },
   { href: "/terms", label: "Terms", sections: ["/terms", "/privacy"] },
 ];
 

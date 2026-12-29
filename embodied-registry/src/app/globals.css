@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./doctor.css";
 
 :root { --ink:#17221f; --muted:#65716d; --line:#dfe5e1; --paper:#f7f9f6; --panel:#fff; --forest:#123e32; --green:#1b7f5b; --lime:#c9f36a; }
 * { box-sizing:border-box; }

@@ -18,7 +18,7 @@ export function searchTerms(text: string) {
 }
 
 export function matchesDiscovery(text: string, query: string) {
-  const terms = searchTerms(query);
+  const terms = searchTerms(query.replace(/^\s*[\w.]+(?:Error|Exception)\s*:\s*/i,""));
   const words = searchTerms(text);
   return terms.length > 0 && terms.every(term => words.some(word => word.startsWith(term)));
 }

@@ -7,11 +7,12 @@ import {SiteHeader} from "@/components/site-header";
 export const metadata={robots:{index:false}};
 export default async function Community(){
  const {service,reportStart}=await requireOperator();
- const [outreach,metrics,reports,messages,returns,traffic]=await Promise.all([
+ const [outreach,metrics,reports,messages,returns,traffic,diagnostics]=await Promise.all([
  service.rpc("outreach_results"),service.rpc("community_metrics"),
  service.from("community_reports").select("id,reason,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
  service.from("message_reports").select("id,reason,status").eq("status","open").limit(100), service.rpc("contributor_returns"),
- service.from("traffic_counts").select("landing,channel,event,hits").gte("day",reportStart).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000)
+ service.from("traffic_counts").select("landing,channel,event,hits").gte("day",reportStart).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000),
+ service.from("traffic_counts").select("event,hits").gte("day",reportStart).neq("channel","qa").in("event",["doctor_matched","doctor_unmatched","diagnostic_copy","diagnostic_guide","diagnostic_compare","diagnostic_question_start","diagnostic_resolved","diagnostic_blocked"]).limit(1000)
  ]);
  if(metrics.error||reports.error||messages.error)throw Error("Community data unavailable");
  const sources=new Map<string,Record<string,number>>();
@@ -24,6 +25,11 @@ export default async function Community(){
  return <><SiteHeader/><main className="app-page"><h1>Community health</h1><NetworkAdmin/><Link href="/operator/mcp">MCP adoption →</Link>
  <p>Last 28 days. Questions, replies, votes and subscriptions exclude accounts on the measurement exclusion list. Active subscriptions and open reports are current totals. Response counts include recent questions still inside their first 48 hours.</p>
  <div className="kpi-grid">{Object.entries(metrics.data||{}).map(([name,n])=><article className="kpi-card" key={name}><strong>{String(n)}</strong><h3>{name}</h3></article>)}</div>
+ <h2>Diagnostic outcomes · 28 days</h2>
+ <p>Consenting visits only. Counts are actions, not unique visitors. Resolution is self-reported. QA traffic excluded.</p>
+ {diagnostics.error?<p>Diagnostic counts unavailable.</p>:<>{diagnostics.data.length>=1000&&<p>Partial counts. Reporting row limit reached.</p>}<div className="kpi-grid">
+ {Object.entries({doctor_matched:"Suggested checks",doctor_unmatched:"No specific match",diagnostic_copy:"Reports copied",diagnostic_guide:"Guides opened",diagnostic_compare:"Compare selected",diagnostic_question_start:"Questions started",diagnostic_resolved:"Reported resolved",diagnostic_blocked:"Still blocked"}).map(([event,label])=><article className="kpi-card" key={event}><strong>{diagnostics.data.filter(r=>r.event===event).reduce((n,r)=>n+Number(r.hits),0)}</strong><h3>{label}</h3></article>)}
+ </div></>}
  <h2>Which invitations brought contributors back?</h2>
  <p>Since launch, by first voluntary answer on a published reply. Excludes listed internal accounts and removed replies. New means this was their first recorded public contribution. Returns count later UTC dates across contribution types. Fractions include only complete windows since that reply. A dash means nobody is eligible yet.</p>
  {outreach.error?<p>Outreach data unavailable</p>:!outreach.data?.length?<p>No attributed contributors yet.</p>:outreach.data.map((row:Record<string,string|number>)=><article className="compact-card" key={row.channel}>

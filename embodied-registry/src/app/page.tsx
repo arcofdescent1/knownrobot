@@ -1,3 +1,4 @@
+import {Search} from "@/components/robot-doctor";
 import { RecentWork } from "@/components/recent-work";
 import { WebValidator } from "@/components/web-validator";
 import Link from "next/link";
@@ -21,9 +22,15 @@ export default async function Home() {
   const snapshot = await getHomepageSnapshot();
   return <><SiteHeader /><main className="home-page">
     <section className="home-check">
-      <p className="eyebrow">FREE REPOSITORY CHECK</p>
-      <h1>Do your policy and dataset line up?</h1>
-      <WebValidator />
+      <p className="eyebrow">Robotics workbench · No account required</p>
+      <nav className="kr-start" aria-label="Choose a task">
+       <Link href="/robot-doctor"><b>Fix an error →</b><span>Paste a traceback into Robot Doctor</span></Link>
+       <Link href="#compare"><b>Compare repositories ↓</b><span>Check policy and dataset fit</span></Link>
+       <Link href="/discover"><b>Find a policy →</b><span>Browse by robot or task</span></Link>
+       <Link href="/discussions"><b>Get help →</b><span>Ask about your setup</span></Link>
+      </nav>
+      <h1 id="compare">Do your policy and dataset line up?</h1>
+      <WebValidator initialMode="compare" />
     </section>
     <RecentWork/>
     <section className="home-hero">
@@ -31,10 +38,7 @@ export default async function Home() {
         <p className="kicker">OPEN ROBOT ARTIFACT NETWORK</p>
         <h2>Explore the evidence</h2><p><Link href="/field-notes">Troubleshoot camera, action and dataset mismatches →</Link></p>
         <p className="home-deck">KnownRobot connects revision-pinned robot policies, datasets, software, hardware context, and published evidence—without turning upstream claims into conclusions.</p>
-        <form className="home-search" action="/discover">
-          <label><span className="sr-only">Search robot artifacts, guides and Field Notes</span><input name="q" minLength={2} maxLength={100} placeholder="Search SO-101 ACT, SmolVLA, PushT…" /></label>
-          <button type="submit">Search KnownRobot <span aria-hidden="true">→</span></button>
-        </form>
+        <Search home/>
         <div className="home-hero-actions"><Link className="primary-link" href="/artifacts">Browse artifacts <span>→</span></Link><Link href="/artifacts/import">Import from GitHub or Hugging Face</Link></div>
       </div>
       <div className="home-proof" role="region" aria-label="Published platform inventory">

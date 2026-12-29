@@ -1,0 +1,23 @@
+.kr-start{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 34px}
+.kr-start a,.kr-example{display:grid;gap:5px;background:white;color:var(--forest);padding:16px;border:1px solid var(--line);border-radius:12px;text-decoration:none;transition:border-color .15s}
+.kr-start a:hover,.kr-example:hover{border-color:var(--green);background:#f0f8ef}
+.kr-start span,.kr-doctor small{font-size:.86rem;line-height:1.45;color:#476058}
+.kr-doctor-page{width:min(740px,92%);margin:clamp(25px,6vw,75px) auto 100px;color:var(--ink);line-height:1.55}
+.kr-doctor-page h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1.1;letter-spacing:-.045em;margin:10px 0 16px}
+.kr-doctor-page h2{font-size:1.22rem;font-weight:650;margin:22px 0 10px}
+.kr-doctor{margin:22px 0}
+.kr-doctor label,.kr-advice strong{display:block;font-weight:700}
+.kr-doctor textarea{display:block;width:100%;font:16px/1.5 monospace;background:white;color:var(--ink);border:1px solid #91aa9f;padding:14px;margin:7px 0;border-radius:10px}
+.kr-actions,.kr-outcome{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+.kr-actions button,.kr-outcome button,.kr-example{cursor:pointer;overflow-wrap:anywhere}
+.kr-actions button,.kr-outcome button{background:white;border:1px solid #a2bbae;color:var(--forest);font-weight:600;padding:9px 14px;border-radius:8px;min-height:42px}
+.kr-actions button:first-child{background:var(--forest);color:white}
+.kr-actions button:disabled{opacity:.65;cursor:default}
+.kr-panel{background:#eef6ed;border:1px solid #c9dece;border-radius:14px;margin:16px 0;padding:clamp(15px,3vw,25px);color:#15382b;overflow-wrap:anywhere;line-height:1.5;text-align:left;scroll-margin:90px}
+.kr-panel h3,.kr-panel h2{font-weight:700;font-size:1.2rem;margin:4px 0}
+.kr-panel p{margin:6px 0;color:#304e42}
+.kr-panel a{color:#125a40;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.kr-advice,.kr-outcome{border-top:1px solid #c6dacb;padding-top:12px;margin:12px 0}
+.kr-example{width:100%;text-align:left;margin:7px 0;font:14px/1.45 monospace}
+#compare{scroll-margin:90px}
+@media(max-width:800px){.kr-start{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:20px}.kr-start a{padding:11px;font-size:.9rem}.kr-start span{font-size:.8rem}}
