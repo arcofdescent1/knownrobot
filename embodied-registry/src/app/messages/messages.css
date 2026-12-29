@@ -9,7 +9,7 @@
 .dm-app button:disabled{opacity:.55;cursor:default}
 .dm-app button:hover:not(:disabled){filter:brightness(1.22)}
 .dm-work{background:white;display:grid;grid-template-columns:330px minmax(0,1fr);height:clamp(530px,calc(100dvh - 325px),800px);border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 5px 20px #142f2310}
-.dm-work aside{border-right:1px solid var(--line);overflow:auto;min-width:0}
+.dm-work aside{display:block;padding:0;border-right:1px solid var(--line);overflow:auto;min-width:0}
 .dm-search{margin:18px 16px 8px;padding:11px;background:#f5f7f5;border-radius:9px;color:#64726c}
 .dm-search input{min-width:0;width:100%;font:inherit;background:none;border:0}
 .dm-tabs{padding:0 16px;border-bottom:1px solid var(--line)}
