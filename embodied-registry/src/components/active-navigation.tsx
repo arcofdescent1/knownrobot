@@ -1,37 +1,38 @@
 "use client";
 
+import {Compass,Box,Layers,MessageSquare,HeartHandshake,ClipboardCheck,ListChecks,Stethoscope,ScrollText,LayoutDashboard,Bot,Mail,Bell,GitPullRequest,Building2,Plug,UserRound,Settings,ShieldCheck,type LucideIcon} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type NavigationItem = {
   href: string;
-  label: string;
+  label: string; icon:LucideIcon;
   sections?: string[];
 };
 
 const primaryItems: NavigationItem[] = [
-  { href: "/discover", label: "Discover" },
-  { href: "/artifacts", label: "Artifacts", sections: ["/artifacts", "/evaluations", "/hardware"] },
-  { href: "/collections", label: "Collections" },
-  { href: "/discussions", label: "Discussions" },
-  { href: "/opportunities", label: "Contribute" },
-  { href: "/validator", label: "Validator" },
-  { href: "/assessments", label: "Assessments" },
-  { href: "/robot-doctor", label: "Robot Doctor" },
-  { href: "/terms", label: "Terms", sections: ["/terms", "/privacy"] },
+  { icon:Compass, href: "/discover", label: "Discover" },
+  { icon:Box, href: "/artifacts", label: "Artifacts", sections: ["/artifacts", "/evaluations", "/hardware"] },
+  { icon:Layers, href: "/collections", label: "Collections" },
+  { icon:MessageSquare, href: "/discussions", label: "Discussions" },
+  { icon:HeartHandshake, href: "/opportunities", label: "Contribute" },
+  { icon:ClipboardCheck, href: "/validator", label: "Validator" },
+  { icon:ListChecks, href: "/assessments", label: "Assessments" },
+  { icon:Stethoscope, href: "/robot-doctor", label: "Robot Doctor" },
+  { icon:ScrollText, href: "/terms", label: "Terms", sections: ["/terms", "/privacy"] },
 ];
 
 const accountItems: NavigationItem[] = [
-  { href: "/dashboard", label: "Overview" },
-  { href: "/my-robot", label: "My Robot" },
-  { href: "/messages", label: "Messages" },
-  { href: "/notifications", label: "Notifications" },
-  { href: "/contributions", label: "Contributions" },
-  { href: "/organizations", label: "Organizations" },
-  { href: "/settings/mcp", label: "MCP access" },
-  { href: "/settings/profile", label: "Profile" },
-  { href: "/settings/account", label: "Account" },
-  { href: "/settings/security", label: "Security" },
+  { icon:LayoutDashboard, href: "/dashboard", label: "Overview" },
+  { icon:Bot, href: "/my-robot", label: "My Robot" },
+  { icon:Mail, href: "/messages", label: "Messages" },
+  { icon:Bell, href: "/notifications", label: "Notifications" },
+  { icon:GitPullRequest, href: "/contributions", label: "Contributions" },
+  { icon:Building2, href: "/organizations", label: "Organizations" },
+  { icon:Plug, href: "/settings/mcp", label: "MCP access" },
+  { icon:UserRound, href: "/settings/profile", label: "Profile" },
+  { icon:Settings, href: "/settings/account", label: "Account" },
+  { icon:ShieldCheck, href: "/settings/security", label: "Security" },
 ];
 
 function isCurrent(pathname: string, item: NavigationItem) {
@@ -43,7 +44,7 @@ function NavigationLinks({ items }: { items: NavigationItem[] }) {
   const pathname = usePathname();
   return items.map(item => {
     const current = isCurrent(pathname, item);
-    return <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined} className={current ? "nav-active" : undefined}>{item.label}</Link>;
+    return <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined} className={current ? "nav-active" : undefined}><item.icon aria-hidden="true" size={16}/>{item.label}</Link>;
   });
 }
 

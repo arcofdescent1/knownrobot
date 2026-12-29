@@ -1,14 +1,60 @@
+import "./messages.css";
+import {ArrowLeft,Box,LockKeyhole,MessagesSquare,FileText,ArrowUpRight} from "lucide-react";
+import {Sidebar,Popup,Composer,History} from "./inbox";
+import {MemberAvatar} from "@/components/member-avatar";
 import { SharedWork } from "@/components/shared-work";
 import Link from "next/link";
 import { ActionEmptyState } from "@/components/action-empty-state";
 import { SiteHeader } from "@/components/site-header";
 import { AccountNav } from "@/components/account-nav";
 import { MessageReadReceipt } from "@/components/message-read-receipt";
-import { ConversationResponseForm, ConversationSafetyForm, DirectMessageForm, } from "@/components/community-forms";
+import { ConversationResponseForm, ConversationSafetyForm,  } from "@/components/community-forms";
 import { requireIdentity } from "@/lib/supabase/session";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
 import { pageMetadata } from "@/lib/seo";
 export const metadata=pageMetadata("/messages","Messages — Known Robot","Consent-based private artifact coordination.",{index:false});
 export const dynamic="force-dynamic";
 const one=<T,>(value:T|T[]|null|undefined)=>Array.isArray(value)?value[0]:value;
-export default async function MessagesPage({searchParams}:{searchParams:Promise<{conversation?:string;person?:string}>}){const query=await searchParams;const{user}=await requireIdentity("/messages?"+new URLSearchParams({...(query.person?{person:query.person}:{}),...(query.conversation?{conversation:query.conversation}:{})}));const service=getServiceSupabaseClient();if(!service)throw new Error("Message service unavailable.");const[profile,conversations]=await Promise.all([service.from("profiles").select("handle").eq("id",user.id).maybeSingle(),service.from("message_conversations").select("id,requester_id,recipient_id,status,updated_at,requester:profiles!message_conversations_requester_id_fkey(handle,display_name),recipient:profiles!message_conversations_recipient_id_fkey(handle,display_name),artifacts(slug,title)").or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("updated_at",{ascending:false}).limit(100)]);if(conversations.error)throw conversations.error;const shared=await service.rpc("shared_contributors",{viewer:user.id});const selected=(conversations.data||[]).find(item=>item.id===query.conversation)||(conversations.data||[])[0];const messages=selected?await service.from("direct_messages").select("id,conversation_id,sender_id,recipient_id,body,read_at,created_at,profiles!direct_messages_sender_id_fkey(handle,display_name)").eq("conversation_id",selected.id).order("created_at").limit(500):{data:[],error:null};if(messages.error)throw messages.error;const selectedOther=selected?selected.requester_id===user.id?one(selected.recipient):one(selected.requester):null;const selectedArtifact=selected?one(selected.artifacts):null;const hasUnread=Boolean(messages.data?.some(message=>message.recipient_id===user.id&&!message.read_at));return <><SiteHeader/><main className="app-page messages-app"><AccountNav/><header className="app-heading"><div><p className="eyebrow">Private coordination</p><h1>Messages</h1><p>Coordinate privately around shared artifact work; publish technical conclusions in the public record.</p></div></header><div className="inbox-layout"><aside className="conversation-sidebar" aria-label="Conversations"><h2>Inbox</h2>{(conversations.data||[]).map(conversation=>{const other=conversation.requester_id===user.id?one(conversation.recipient):one(conversation.requester);const artifact=one(conversation.artifacts);return <Link className={selected?.id===conversation.id?"conversation-preview selected":"conversation-preview"} key={conversation.id} href={`/messages?conversation=${conversation.id}`}><span className="mini-avatar">{(other?.display_name||other?.handle||"K").slice(0,1).toUpperCase()}</span><span><strong>{other?.display_name||other?.handle||"Contributor"}</strong><small>{artifact?.title||"Shared artifact"}</small><small>{conversation.status} · {new Date(conversation.updated_at).toLocaleDateString("en-US")}</small></span></Link>})}{!conversations.data?.length?<ActionEmptyState compact title="Start from shared work" description="Private coordination opens after you find a contributor working on the same public artifact." actionHref="/discussions" actionLabel="Browse discussions"/>:null}<details open={!!query.person} className="new-message-request"><summary>Request a conversation</summary>{profile.data?.handle?<SharedWork rows={shared.data||[]} initial={query.person}/>:<p><Link href="/settings/profile?next=%2Fmessages">Complete your profile</Link> first.</p>}</details></aside><section className="conversation-panel">{selected?<>{hasUnread?<MessageReadReceipt conversationId={selected.id}/>:null}<header className="conversation-heading"><div className="mini-avatar large">{(selectedOther?.display_name||selectedOther?.handle||"K").slice(0,1).toUpperCase()}</div><div><h2>{selectedOther?.display_name||selectedOther?.handle||"Contributor"}</h2><p>{selectedArtifact?.slug?<Link href={`/artifacts/${selectedArtifact.slug}`}>{selectedArtifact.title}</Link>:"Shared artifact"} · <Link href={selectedArtifact?.slug?`/artifacts/${selectedArtifact.slug}/discussions`:"/discussions"}>Public discussions</Link></p></div><span className={`status-chip status-${selected.status}`}>{selected.status}</span></header><div className="message-history">{messages.data?.map(message=>{const sender=one(message.profiles);return <article key={message.id} className={message.sender_id===user.id?"message own-message":"message"}><p>{message.body}</p><small>{sender?.display_name||sender?.handle||"Contributor"} · {new Date(message.created_at).toLocaleString("en-US")}</small></article>})}</div>{selected.status==="pending"&&selected.recipient_id===user.id?<ConversationResponseForm conversationId={selected.id}/>:null}{selected.status==="pending"&&selected.requester_id===user.id?<p className="pending-note">Waiting for recipient approval.</p>:null}{selected.status==="accepted"?<DirectMessageForm conversationId={selected.id}/>:null}{!["declined","closed"].includes(selected.status)?<ConversationSafetyForm conversationId={selected.id}/>:null}</>:<ActionEmptyState title="Coordinate around a real artifact" description="Use public discussion to establish shared context, then request a private conversation when coordination would help." actionHref="/discussions" actionLabel="Find shared artifact work"/>}</section></div></main></>}
+export default async function MessagesPage({searchParams}:{searchParams:Promise<{conversation?:string;person?:string}>}){const query=await searchParams;const{user}=await requireIdentity("/messages?"+new URLSearchParams({...(query.person?{person:query.person}:{}),...(query.conversation?{conversation:query.conversation}:{})}));const service=getServiceSupabaseClient();if(!service)throw new Error("Message service unavailable.");const [profile,conversations,unread,shared]=await Promise.all([
+ service.from("profiles").select("handle").eq("id",user.id).maybeSingle(),
+ service.from("message_conversations").select("id,requester_id,recipient_id,status,updated_at,requester:profiles!message_conversations_requester_id_fkey(handle,display_name,avatar_url),recipient:profiles!message_conversations_recipient_id_fkey(handle,display_name,avatar_url),artifacts(slug,title),direct_messages(body,created_at)")
+ .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("updated_at",{ascending:false}).limit(100)
+ .order("created_at",{referencedTable:"direct_messages",ascending:false}).limit(1,{referencedTable:"direct_messages"}),
+ service.from("direct_messages").select("conversation_id").eq("recipient_id",user.id).is("read_at",null),
+ service.rpc("shared_contributors",{viewer:user.id})
+ ]);
+ if(conversations.error)throw conversations.error;
+ const ids=new Set(unread.data?.map(r=>r.conversation_id));
+ const rows=conversations.data.map(c=>{
+  const other=one(c.requester_id===user.id?c.recipient:c.requester);
+  const artifact=one(c.artifacts);
+  return {id:c.id,name:other?.display_name||other?.handle||"Contributor",handle:other?.handle||"",photo:other?.avatar_url,
+   title:artifact?.title||"Shared artifact",slug:artifact?.slug,status:c.status,incoming:c.recipient_id===user.id,
+   excerpt:c.direct_messages[0]?.body.slice(0,110)||c.status,updated:c.updated_at,request:c.status==="pending",unread:ids.has(c.id)};
+ });
+ const selected=rows.find(r=>r.id===query.conversation);
+ const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
+ if(messages.error)throw messages.error;
+ const history=messages.data.reverse();
+ return <><SiteHeader/><main className="app-page dm-app"><AccountNav/>
+ <div className="dm-row dm-title"><h1>Messages</h1>
+ <Popup initial={!!query.person}>{profile.data?.handle?<SharedWork rows={shared.data||[]} initial={query.person}/>:<p><Link href="/settings/profile?next=%2Fmessages">Complete your profile</Link> to request a conversation.</p>}</Popup></div>
+ <div className={"dm-work"+(selected?" dm-open":"")}>
+ <Sidebar rows={rows} key={selected?.id+String(selected?.status)} selected={selected?.id}/>
+ {selected?<section className="dm-thread" key={selected.id}>
+ {selected.unread&&<MessageReadReceipt conversationId={selected.id}/>}
+ <div className="dm-head"><Link href="/messages" className="dm-back" aria-label="Back to inbox"><ArrowLeft size={20}/></Link>
+ <MemberAvatar name={selected.name} src={selected.photo}/>
+ <div><strong>{selected.name}</strong>{selected.handle&&<small>@{selected.handle}</small>}</div>
+ <small><LockKeyhole size={14}/> Private</small>
+ {!["declined","closed"].includes(selected.status)&&<Popup safety><ConversationSafetyForm conversationId={selected.id}/></Popup>}</div>
+ <div className="dm-context"><Box size={17}/>{selected.slug?<Link href={"/artifacts/"+selected.slug}>{selected.title} <ArrowUpRight size={14}/></Link>:selected.title}
+ <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
+ <History last={history.at(-1)?.id}>{history.map(m=><article key={m.id} className={m.sender_id===user.id?"dm-own":""}>
+ <p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>
+ <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC</time></article>)}</History>
+ {selected.request&&(selected.incoming?<ConversationResponseForm conversationId={selected.id}/>:<p>Waiting for recipient approval.</p>)}
+ {selected.status==="accepted"?<Composer id={selected.id}/>:!selected.request&&<p>Conversation {selected.status}.</p>}
+ </section>:<div className="dm-empty"><MessagesSquare size={36}/><ActionEmptyState title={rows.length?"Choose a conversation":"Start with shared work"} description={rows.length?"Select a thread or review pending requests.":"Join a public discussion about an artifact. You can request a private conversation with someone working on it too."} actionHref="/discussions" actionLabel="Browse discussions"/></div>}
+ </div></main></>
+}

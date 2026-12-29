@@ -1,3 +1,4 @@
+import {MemberAvatar} from "@/components/member-avatar";
 import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +16,7 @@ const readProfile = cache(async (handle: string) => {
   const { data: profile, error } = await client
     .from("profiles")
     .select(
-      "id,handle,display_name,bio,affiliation,github_url,huggingface_url,created_at",
+      "id,handle,display_name,avatar_url,bio,affiliation,github_url,huggingface_url,created_at",
     )
     .eq("handle", handle)
     .maybeSingle();
@@ -82,7 +83,7 @@ export default async function ProfilePage({
     <>
       <SiteHeader />
       <main className="editorial-page identity-page">
-        <h1>{profile.display_name || profile.handle}</h1><Link href={"/messages?person="+profile.handle}>Check shared work and request a conversation →</Link>
+        <MemberAvatar size={80} src={profile.avatar_url} name={profile.display_name||profile.handle||"K"}/><h1>{profile.display_name || profile.handle}</h1><Link href={"/messages?person="+profile.handle}>Check shared work and request a conversation →</Link>
         <p>
           @{profile.handle} · Known Robot ID: <code>{profile.id}</code>
         </p>
