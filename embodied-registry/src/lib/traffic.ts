@@ -1,6 +1,6 @@
 export const events = ["doctor_matched","doctor_unmatched","diagnostic_guide","diagnostic_compare","diagnostic_resolved","diagnostic_blocked","diagnostic_copy","diagnostic_question_start","visit","page_view","web_validator_start","web_validator_success","web_validator_failure","signup_start","signup_verified","validator_first_saved","open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published","mcp_contribute","mcp_setup"] as const;
 export const channels = ["direct","google","bing","duckduckgo","github","huggingface","reddit","instagram","facebook","tiktok","referral","campaign","qa","hf_forum"] as const;
-export const pages = ["/","/robot-doctor","/developers/mcp","/validator","/discover","/discussions","/lerobot-dataset-version-compatibility","/robot-policy-compatibility","/signup","/field-notes","/collections","/assessments","/artifacts","other"] as const;
+export const pages = ["/","/help","/reports","/dashboard","/developers/maintainers","/robot-doctor","/developers/mcp","/validator","/discover","/discussions","/lerobot-dataset-version-compatibility","/robot-policy-compatibility","/signup","/field-notes","/collections","/assessments","/artifacts","other"] as const;
 
 export function channelFor(url: URL, referrer: string) {
   const tag = url.searchParams.get("utm_source")?.toLowerCase();

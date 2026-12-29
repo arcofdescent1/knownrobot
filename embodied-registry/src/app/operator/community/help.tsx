@@ -16,12 +16,22 @@ export async function HelpReview(){
  const independentlyVerified=records.filter(r=>r.kind==="setup"&&verified(r,records,excluded));
  const sessionsWithRecaps=records.filter(r=>r.kind==="recap"&&reviewed(r)&&!excluded.has(r.member));
 
+ const contributors=new Map<string,Set<string>>();
+ for(const item of [...members.map(t=>({member:t.author_id,created_at:t.created_at})),...records.filter(r=>r.kind!=="expert"&&r.kind!=="rsvp"&&!excluded.has(r.member))]){
+  if(!item.member||Date.parse(item.created_at)<now-28*86400000)continue;
+  const dates=contributors.get(item.member)||new Set<string>();
+  dates.add(new Date(item.created_at).toISOString().slice(0,10));
+  contributors.set(item.member,dates);
+ }
  const parents=rows.filter(r=>r.parent).map(r=>r.parent!);
  const originals=parents.length?(await service.from("help_entries").select("id,member,details").in("id",parents)).data||[]:[];
 
  return <details className="rig-card"><summary>Help queue review · {rows.filter(r=>r.state==="pending").length} pending</summary>
  <h3>Human outcomes</h3>
+ <p>Approved reviewers · {new Set(records.filter(r=>r.kind==="expert"&&reviewed(r)&&!excluded.has(r.member)).map(r=>r.member)).size} / 5 · Confirmed solutions · {confirmed.length} / 10</p>
+ {members.map(t=><p key={t.id}><Link href={"/help?thread="+t.id}>{t.title}</Link> · {confirmed.includes(t)?"Author confirmed":t.accepted_post_id?"Accepted, check confirmation":claims.some(r=>r.thread===t.id)?"Claimed":"Needs triage"}</p>)}
  <p>Current public records. Excludes automated activity and excluded accounts. Member cases omit editorial requests. Recaps are host reports, not attendance verification.</p>
+ <p>Last 28 days · {[...contributors.values()].filter(days=>days.size>=2).length} of {contributors.size} participating accounts contributed on multiple UTC dates. Counts public member questions and published help actions, excluding applications and RSVPs.</p>
  <ul><li>Open member cases: {members.filter(open).length}</li>
  <li>Open member cases with a reviewer: {members.filter(t=>open(t)&&claims.some(r=>r.thread===t.id)).length}</li>
  <li>Author-confirmed member solutions: {confirmed.length}</li>

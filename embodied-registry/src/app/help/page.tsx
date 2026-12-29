@@ -28,7 +28,7 @@ export default async function Help({searchParams}:{searchParams:Promise<{thread?
  const current=thread?threads[0]:null;
  if(thread&&!current)notFound();
  const queue=threads.filter(open).filter(t=>!q||[t.title,t.kind,...t.tags||[]].join(" ").toLowerCase().includes(String(q).toLowerCase())).sort((a,b)=>Number(!a.author_id)-Number(!b.author_id)||a.created_at.localeCompare(b.created_at));
- const experts=records.filter(r=>r.kind==="expert"&&reviewed(r));
+ const experts=records.filter(r=>r.kind==="expert"&&reviewed(r)&&!excluded.has(r.member));
  const events=records.filter(r=>r.kind==="session"&&reviewed(r)).sort((a,b)=>a.details.start.localeCompare(b.details.start));
  const setups=records.filter(r=>r.kind==="setup"&&reviewed(r));
  const claims=records.filter(r=>activeClaim(r,now));
@@ -45,12 +45,17 @@ export default async function Help({searchParams}:{searchParams:Promise<{thread?
  <p className="eyebrow">Community · Human review</p>
  <h1>{current?current.title:"Expert help queue"}</h1>
  <p>{current?<><Link href="/help">← All questions</Link> · <Link href={threadPath(current)}>Read the discussion and reply →</Link></>:<>Bring a problem or help someone check one detail. A volunteer is assigned only when they take a case. <Link href="/discussions/new">Ask a question →</Link></>}</p>
+ {!current&&<section className="rig-card"><p className="eyebrow">Founding reviewer call</p>
+ <h2>Can you debug one LeRobot failure?</h2><p>We’re looking for five practitioners across checkpoint loading, dataset versions, camera mapping, control timing and reproducibility. Share a public example of your work and the area you can review. Take one case at a time and explain what you tested.</p>
+ <p>{new Set(experts.map(e=>e.member)).size} / 5 reviewers approved · {credits.length} / 10 member fixes confirmed by the asker</p>
+ <p><Link href={user?"#volunteer":login}>{user?"Volunteer to review":"Sign in to volunteer"} →</Link> · <Link href="/validator">Bring a failure →</Link></p>
+ <p>Run a public check and choose “Ask about this result”. Include your version, expected behavior and one redacted error. Return to confirm which reply fixed it.</p></section>}
  <nav className="kr-actions"><a href="#setups">Configurations</a><a href="#sessions">Sessions</a><a href="#recognition">Contributors</a></nav>
  {notice&&<p className="kr-panel" role="status">{messages.get(notice)} {notice==="profile"&&<Link href="/settings/profile">Edit profile</Link>}</p>}
  {!user?<p><Link href={login}>Sign in to participate →</Link></p>:<section className="rig-card">
  <p>Contributions are public after publication. Keep credentials and private setup details out. Attendance is shown as a count.</p>
  {own.length>0&&<details><summary>Your submissions and commitments</summary>{own.filter(r=>!thread||!r.thread||r.thread===thread).map(r=><div key={r.id}><p>{r.kind} · {r.state} {r.thread&&<Link href={href(r.thread)}>View case</Link>}</p><Form kind="withdraw" label={"Withdraw "+r.kind} parent={r.id} thread={thread}/></div>)}</details>}
- {!own.some(r=>r.kind==="expert")&&<Volunteer/>}
+ {!own.some(r=>r.kind==="expert")&&<div id="volunteer"><Volunteer/></div>}
  </section>}
  {current?<section className="rig-card"><h2>Case status · {current.status}</h2><p>{current.author_id?"Member question":"Editorial request · a contributor is invited to check this question."}</p>
  {claims.filter(c=>c.thread===current.id&&open(current)).map(c=><p key={c.id}>Reviewer · <Who entry={c}/> until {new Date(Date.parse(c.created_at)+86400000).toUTCString()}</p>)}
@@ -76,6 +81,7 @@ export default async function Help({searchParams}:{searchParams:Promise<{thread?
  <p>{s.details.context} · {s.details.hardware} · {s.details.runtime}</p>
  <a href={s.details.policy} rel="nofollow ugc">Pinned policy ↗</a><p>{s.details.protocol}</p><Text entry={s}/>
  {records.filter(r=>r.kind==="attempt"&&r.parent===s.id&&reviewed(r)).map(r=><div key={r.id}><h3>{r.details.outcome} · <Who entry={r}/></h3><p>{r.details.method}</p><Text entry={r}/></div>)}
+ <details><summary>Embed evidence badge</summary><code style={{overflowWrap:"anywhere"}}>{"[![KnownRobot evidence](https://knownrobot.com/api/badge?setup="+s.id+")](https://knownrobot.com"+href(s.thread!)+"#setups)"}</code></details>
  {me&&s.member!==me&&!own.some(r=>r.parent===s.id)&&<Attempt setup={s}/>}</article>)}</section>
  <section className="rig-card" id="sessions"><h2>Human-led troubleshooting</h2><p>One hour of public text discussion. Open the thread and refresh for replies. Only approved volunteers can host.</p>
  {!events.length&&<p>No approved sessions yet.</p>}

@@ -1,3 +1,4 @@
+import {retention} from "@/lib/retention-job";
 import { getServiceSupabaseClient } from "@/lib/supabase/server";
 import { findHead } from "@/lib/repository-watch";
 
@@ -34,5 +35,6 @@ export async function GET(request:Request) {
       } catch { failed=true; }
     }
   }));
+  try{await retention(service);}catch{failed=true;}
   return new Response(null,{status:failed?502:204});
 }

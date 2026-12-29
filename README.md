@@ -1,5 +1,10 @@
 # Known Robot
 
+**Stuck on a LeRobot checkpoint or dataset?** [Run a pinned comparison](https://knownrobot.com/validator?utm_source=github&utm_campaign=phase23) and use “Ask about this result” to share one redacted failure. Include your package version and expected result.
+
+[Volunteer for the first five reviewer spots](https://knownrobot.com/help?utm_source=github&utm_medium=community&utm_campaign=phase23) if you can show public work on camera inputs, control timing, policy loaders, dataset migrations or reproductions. [Add CI checks and evidence badges](https://knownrobot.com/developers/maintainers).
+
+
 **Know what works before the robot moves.**
 
 Known Robot makes robot-policy transfer a testable claim.

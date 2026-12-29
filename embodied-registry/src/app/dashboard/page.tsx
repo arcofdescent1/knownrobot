@@ -27,7 +27,11 @@ export default async function DashboardPage() {
   const attention = (notifications.data?.length || 0) + (pending.count || 0) + (unread.count || 0);
   return <><SiteHeader/><main className="app-page"><AccountNav/><header className="app-heading"><div><p className="eyebrow">Contributor dashboard</p><h1>Welcome back{profile.data?.display_name ? `, ${profile.data.display_name}` : ""}.</h1><p>Continue useful work across the robotics artifacts and evidence you care about.</p></div><Link className="primary-link" href="/artifacts/import">Import an artifact</Link></header>
     <RobotSummary workspace={robots?.workspace}/>
-    <p><Link href="/validator/checks">Saved validator checks</Link></p>
+    <section className="kr-panel"><h2>Technical digest</h2>
+ <p>Save an active robot for a weekly in-app summary and alerts when the curated catalog adds a pin for its family and environment. The first scan sets your baseline.</p>
+ <p>Watch either repository in a saved policy and dataset comparison. Daily scans check each watched head against the other saved pin across your 20 latest checks. Alerts flag matches that become mismatches. Missing data and failed scans cannot establish compatibility.</p>
+ <Link href="/notifications">Read updates and manage watches →</Link> · <Link href="/help">Review open questions →</Link></section>
+ <p><Link href="/validator/checks">Saved validator checks</Link></p>
     <ActivationChecklist journey={activation}/>
     <section className="metric-grid"><Link href="/messages"><strong>{unread.count || 0}</strong><span>Unread messages</span></Link><Link href="/messages"><strong>{pending.count || 0}</strong><span>Pending requests</span></Link><Link href="/notifications"><strong>{notifications.data?.length || 0}</strong><span>Unread updates</span></Link><div><strong>{attention}</strong><span>Items needing attention</span></div></section>
     <div className="dashboard-grid"><section><div className="section-heading"><h2>Needs your attention</h2><Link href="/notifications">View all</Link></div>{notifications.data?.map(item=><article className="compact-card" key={item.id}><h3><Link href={item.href}>{item.title}</Link></h3><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString("en-US")}</small></article>)}{!notifications.data?.length ? <ActionEmptyState compact title="You are caught up" description="Follow useful artifacts to make future evidence and corrections appear here." actionHref="/discover" actionLabel="Find an artifact"/> : null}</section>
