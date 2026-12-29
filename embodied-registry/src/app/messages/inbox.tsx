@@ -5,19 +5,20 @@ import {Photo,upload} from "./media";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {useRef,useState,useEffect,type ReactNode} from "react";
-import {Archive,BellOff,Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
+import {Pin,Archive,BellOff,Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
 import {MemberAvatar} from "@/components/member-avatar";
+import {draftKey,savedDraft} from "@/lib/dm-actions";
 import {extensions,batchProblem} from "@/lib/dm-file";
 import {readDiagnostic} from "@/lib/diagnostic";
 import {sendDirectMessage} from "@/app/community-actions";
 import {initialCommunityState} from "@/lib/community-contract";
 
-type Item={archived:boolean;muted:boolean;id:string;status:string;name:string;handle:string;photo?:string|null;title:string;excerpt:string;updated:string;request:boolean;unread:boolean};
+type Item={pinned:boolean;archived:boolean;muted:boolean;id:string;status:string;name:string;handle:string;photo?:string|null;title:string;excerpt:string;updated:string;request:boolean;unread:boolean};
 export function Sidebar({rows,selected}:{rows:Item[];selected?:string}){
  const [filter,setFilter]=useState("");
  const [requests,setRequests]=useState(!!rows.find(r=>r.id===selected)?.request);
  const [archive,setArchive]=useState(!!rows.find(r=>r.id===selected)?.archived);
- const shown=rows.filter(r=>r.archived===archive&&(archive||r.request===requests)&&[r.name,r.handle,r.title].join(" ").toLowerCase().includes(filter.trim().replace(/^@/,"").toLowerCase()));
+ const shown=rows.slice().sort((a,b)=>Number(b.pinned)-Number(a.pinned)).filter(r=>r.archived===archive&&(archive||r.request===requests)&&[r.name,r.handle,r.title].join(" ").toLowerCase().includes(filter.trim().replace(/^@/,"").toLowerCase()));
  return <aside aria-label="Conversations">
  <label className="dm-search"><Search size={17}/><input type="search" aria-label="Search people or artifacts" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search people or artifacts"/></label>
  <Lookup names={Object.fromEntries(rows.map(r=>[r.id,r.name]))}/>
@@ -26,7 +27,7 @@ export function Sidebar({rows,selected}:{rows:Item[];selected?:string}){
  return <button key={String(flag)} aria-pressed={!archive&&requests===flag} onClick={()=>{setArchive(false);setRequests(flag)}}>{flag?<MailQuestion size={16}/>:<Inbox size={16}/>}{flag?"Requests":"Inbox"}{count>0&&<span>{count}</span>}</button>
  })}<button aria-pressed={archive} onClick={()=>setArchive(true)}><Archive size={16}/>Archive</button></div>
  {shown.map(r=><Link key={r.id} prefetch={false} href={"/messages?conversation="+r.id} className="dm-person" aria-current={r.id===selected?"page":undefined}>
- <MemberAvatar src={r.photo} name={r.name}/><div><strong>{r.muted&&<BellOff size={14} aria-label="Muted"/>}{r.name}{r.status==="accepted"&&<ActivityLabel id={r.id} compact/>}</strong><span>{r.excerpt}</span><small>{r.title}</small></div>
+ <MemberAvatar src={r.photo} name={r.name}/><div><strong>{r.pinned&&<Pin size={14} aria-label="Pinned conversation"/>}{r.muted&&<BellOff size={14} aria-label="Muted"/>}{r.name}{r.status==="accepted"&&<ActivityLabel id={r.id} compact/>}</strong><span>{r.excerpt}</span><small>{r.title}</small></div>
  <div><time dateTime={r.updated} suppressHydrationWarning>{new Date(r.updated).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</time>{r.unread&&<i aria-label="Unread"/>}</div></Link>)}
  {!shown.length&&<p className="dm-none">{filter?"No matches. Try a different name or artifact.":archive?"No archived conversations.":requests?"No pending requests.":"No conversations yet. Start with a contributor who shares your work."}</p>}
  </aside>
@@ -47,7 +48,7 @@ export function History({children,last,focus}:{children:ReactNode;last?:string;f
  return <div ref={ref} className="dm-history" role="log">{children}</div>
 }
 
-export function Composer({id,snippets}:{id:string;snippets:Record<string,string>}){
+export function Composer({id,snippets,viewer}:{viewer:string;id:string;snippets:Record<string,string>}){
  const [reply,setReply]=useState("");
  const draft=useRef<HTMLTextAreaElement>(null);
  useEffect(()=>{
@@ -56,6 +57,27 @@ export function Composer({id,snippets}:{id:string;snippets:Record<string,string>
   return ()=>window.removeEventListener("kr:reply",select);
  },[]);
  const [body,setBody]=useState(""),[attach,setAttach]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const key=draftKey(viewer,id);
+ const [storage,setStorage]=useState<"loading"|"ready"|"failed">("loading");
+ useEffect(()=>{
+  queueMicrotask(()=>{
+  try{
+   const value=localStorage.getItem(key);
+   if(value){
+    const restored=savedDraft.parse(JSON.parse(value));
+    setBody(restored.body);setReply(restored.reply);
+   }
+   setStorage("ready");
+  }catch{setStorage("failed")}
+  });
+ },[key]);
+ useEffect(()=>{
+  if(storage!=="ready")return;
+  try{
+   if(body||reply)localStorage.setItem(key,JSON.stringify({body,reply}));
+   else localStorage.removeItem(key);
+  }catch{queueMicrotask(()=>setStorage("failed"))}
+ },[body,reply,key,storage]);
  const typing=useTyping(id);
  const router=useRouter();
  const [percent,setPercent]=useState(0);
@@ -93,9 +115,10 @@ export function Composer({id,snippets}:{id:string;snippets:Record<string,string>
   setPercent(0);
   try{const result=files.length?await upload(form,setPercent):await sendDirectMessage(initialCommunityState,form);
    if(result.ok&&files.length)router.refresh();
-   if(result.ok){setReply("");setBody("");setFiles([])}else setError(result.message);
+   if(result.ok){try{localStorage.removeItem(key)}catch{setStorage("failed")}setReply("");setBody("");setFiles([])}else setError(result.message);
   }catch{setError("Delivery uncertain. Check the thread before retrying.")}finally{setBusy(false)}
  }}>
+ {storage==="failed"?<small>Draft saving unavailable in this browser.</small>:storage==="ready"&&(body||reply)?<small>Draft saved on this browser · Text and reply only</small>:null}
  <input type="hidden" name="conversation_id" value={id}/>
  {reply&&<div className="dm-row dm-reply"><input type="hidden" name="reply_to" value={reply}/><span>Replying to {snippets[reply]||"earlier message"}</span><button type="button" aria-label="Cancel reply" onClick={()=>setReply("")}><X size={16}/></button></div>}
  <textarea ref={draft} name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required={!files.length} disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>

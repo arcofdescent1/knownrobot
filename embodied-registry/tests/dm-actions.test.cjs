@@ -20,3 +20,12 @@ test('pins shared, deletion clears pin, preferences scoped by role',()=>{
  assert.equal(preferenceKey(false,'archived'),'recipient_archived');
  assert.equal(preference.safeParse({id,field:'status',value:true}).success,false);
 });
+
+test('pins and reminders use personal columns and drafts are account and conversation specific',()=>{
+ const {draftKey,savedDraft,preferenceKey}=require('../.test-build/src/lib/dm-actions');
+ assert.equal(preferenceKey(true,'pinned'),'requester_pinned');
+ assert.equal(preferenceKey(false,'reminder'),'recipient_reminder');
+ assert.notEqual(draftKey('a',id),draftKey('b',id));
+ assert.notEqual(draftKey('a',id),draftKey('a',crypto.randomUUID()));
+ assert.deepEqual(savedDraft.parse({body:'QA',reply:id,files:['file']}),{body:'QA',reply:id});
+});

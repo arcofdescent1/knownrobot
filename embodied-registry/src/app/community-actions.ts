@@ -1,6 +1,7 @@
 "use server";
 import { batchProblem, objectKey, limit } from "@/lib/dm-file";
 import { prepareUpload } from "@/lib/dm-upload";
+import { redirect } from "next/navigation";
 import { preference,preferenceKey } from "@/lib/dm-actions";
 import { signalInboxes } from "@/lib/inbox-live";
 import { readConversation } from "@/lib/conversation-read";
@@ -203,11 +204,12 @@ export async function setConversationPreference(input:unknown){
   const {data}=await service.from("message_conversations").select("requester_id,recipient_id").eq("id",id).maybeSingle();
   if(!data||![data.requester_id,data.recipient_id].includes(user.id))return false;
   const requester=data.requester_id===user.id;
-  const updated=await service.from("message_conversations").update({[preferenceKey(requester,field)]:value})
+  const updated=await service.from("message_conversations").update({[preferenceKey(requester,field)]:field==="reminder"?new Date().toISOString():value})
     .eq("id",id).eq(requester?"requester_id":"recipient_id",user.id).neq("status","pending").select("id").maybeSingle();
   if(!updated.data)return false;
-  signalInboxes(service,user.id);
   revalidatePath("/messages");
+  if(field==="reminder") redirect("/messages");
+  signalInboxes(service,user.id);
   return true;
 }
 
@@ -307,7 +309,12 @@ export async function reportConversation(_: CommunityState, form: FormData): Pro
 
 export async function markConversationRead(id: string, through: string) {
   const { user, service } = await context();
-  if (await readConversation(service, user.id, { id, through }, peer => signalInboxes(service, peer))) {
+  const changed=await readConversation(service, user.id, { id, through }, peer => signalInboxes(service, peer));
+  if(!Number.isFinite(Date.parse(through)))return;
+  const cleared=await Promise.all((["requester","recipient"] as const).map(role=>
+    service.from("message_conversations").update({[role+"_reminder"]:null})
+      .eq("id",id).eq(role+"_id",user.id).lte(role+"_reminder",through).select("id")));
+  if(changed||cleared.some(r=>r.data?.length)){
     signalInboxes(service, user.id);
     revalidatePath("/messages");
     revalidatePath("/notifications");

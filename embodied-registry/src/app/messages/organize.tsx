@@ -1,17 +1,19 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
-import {Archive,ArchiveRestore,Bell,BellOff,Pin,Search,X} from "lucide-react";
+import {PinOff,Mail,Archive,ArchiveRestore,Bell,BellOff,Pin,Search,X} from "lucide-react";
 import Link from "next/link";
 import {findMessages,setConversationPreference} from "@/app/community-actions";
 
-export function Preferences({id,muted,archived}:{id:string;muted:boolean;archived:boolean}){
+export function Preferences({id,muted,archived,pinned}:{id:string;pinned:boolean;muted:boolean;archived:boolean}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(false);
- async function update(field:"muted"|"archived",value:boolean){
+ async function update(field:"muted"|"archived"|"pinned"|"reminder",value:boolean){
   setBusy(true);setError(false);
   try{setError(!await setConversationPreference({id,field,value}))}
   catch{setError(true)}finally{setBusy(false)}
  }
  return <div className="dm-prefs">
+  <button disabled={busy} onClick={()=>update("pinned",!pinned)}>{pinned?<PinOff/>:<Pin/>}{pinned?"Unpin conversation":"Pin conversation"}</button>
+  <button disabled={busy} onClick={()=>update("reminder",true)}><Mail/>Mark as unread</button>
   <button disabled={busy} onClick={()=>update("muted",!muted)}>{muted?<Bell/>:<BellOff/>}{muted?"Unmute":"Mute"}</button>
   <button disabled={busy} onClick={()=>update("archived",!archived)}>{archived?<ArchiveRestore/>:<Archive/>}{archived?"Restore to inbox":"Archive"}</button>
   <small>Only for you. Muting stops new alerts and emails. Archived chats stay in Archive until restored.</small>

@@ -22,25 +22,30 @@ export const metadata=pageMetadata("/messages","Messages — Known Robot","Conse
 export const dynamic="force-dynamic";
 const one=<T,>(value:T|T[]|null|undefined)=>Array.isArray(value)?value[0]:value;
 export default async function MessagesPage({searchParams}:{searchParams:Promise<{conversation?:string;person?:string;focus?:string}>}){const query=await searchParams;const{user}=await requireIdentity("/messages?"+new URLSearchParams({...(query.person?{person:query.person}:{}),...(query.conversation?{conversation:query.conversation}:{})}));const service=getServiceSupabaseClient();if(!service)throw new Error("Message service unavailable.");const through = new Date().toISOString();
- const [profile,conversations,unread,shared]=await Promise.all([
+ const conversationFields="id,requester_id,recipient_id,status,updated_at,requester_muted,recipient_muted,requester_pinned,recipient_pinned,requester_reminder,recipient_reminder,requester_archived,recipient_archived,requester:profiles!message_conversations_requester_id_fkey(handle,display_name,avatar_url),recipient:profiles!message_conversations_recipient_id_fkey(handle,display_name,avatar_url),artifacts(slug,title),direct_messages(body,created_at)";
+ const [profile,conversations,unread,shared,priority]=await Promise.all([
  service.from("profiles").select("handle").eq("id",user.id).maybeSingle(),
- service.from("message_conversations").select("id,requester_id,recipient_id,status,updated_at,requester_muted,recipient_muted,requester_archived,recipient_archived,requester:profiles!message_conversations_requester_id_fkey(handle,display_name,avatar_url),recipient:profiles!message_conversations_recipient_id_fkey(handle,display_name,avatar_url),artifacts(slug,title),direct_messages(body,created_at)")
+ service.from("message_conversations").select(conversationFields)
  .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("updated_at",{ascending:false}).limit(100)
  .order("created_at",{referencedTable:"direct_messages",ascending:false}).limit(1,{referencedTable:"direct_messages"}),
  service.from("direct_messages").select("conversation_id").eq("recipient_id",user.id).is("read_at",null),
- service.rpc("shared_contributors",{viewer:user.id})
+ service.rpc("shared_contributors",{viewer:user.id}),
+ service.from("message_conversations").select(conversationFields)
+ .or(["requester","recipient"].flatMap(role=>["pinned.eq.true","reminder.not.is.null"].map(flag=>`and(${role}_id.eq.${user.id},${role}_${flag})`)).join(","))
+ .order("updated_at",{ascending:false}).order("created_at",{referencedTable:"direct_messages",ascending:false}).limit(1,{referencedTable:"direct_messages"})
  ]);
  if(conversations.error)throw conversations.error;
+ for(const chat of priority.data??[])if(!conversations.data.some(c=>c.id===chat.id))conversations.data.push(chat);
  const ids=new Set(unread.data?.map(r=>r.conversation_id));
- const older=query.conversation&&!conversations.data.some(c=>c.id===query.conversation)&&/^[a-f0-9-]{36}$/i.test(query.conversation)?await service.from("message_conversations").select("id,requester_id,recipient_id,status,updated_at,requester_muted,recipient_muted,requester_archived,recipient_archived,requester:profiles!message_conversations_requester_id_fkey(handle,display_name,avatar_url),recipient:profiles!message_conversations_recipient_id_fkey(handle,display_name,avatar_url),artifacts(slug,title),direct_messages(body,created_at)").eq("id",query.conversation).or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at",{referencedTable:"direct_messages",ascending:false}).limit(1,{referencedTable:"direct_messages"}).maybeSingle():null;
+ const older=query.conversation&&!conversations.data.some(c=>c.id===query.conversation)&&/^[a-f0-9-]{36}$/i.test(query.conversation)?await service.from("message_conversations").select(conversationFields).eq("id",query.conversation).or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at",{referencedTable:"direct_messages",ascending:false}).limit(1,{referencedTable:"direct_messages"}).maybeSingle():null;
  if(older?.data)conversations.data.push(older.data);
  const rows=conversations.data.map(c=>{
   const other=one(c.requester_id===user.id?c.recipient:c.requester);
   const artifact=one(c.artifacts);
-  return {id:c.id,muted:c.requester_id===user.id?c.requester_muted:c.recipient_muted,
+  return {id:c.id,pinned:c.requester_id===user.id?c.requester_pinned:c.recipient_pinned,muted:c.requester_id===user.id?c.requester_muted:c.recipient_muted,
    archived:c.requester_id===user.id?c.requester_archived:c.recipient_archived,name:other?.display_name||other?.handle||"Contributor",handle:other?.handle||"",photo:other?.avatar_url,
    title:artifact?.title||"Shared artifact",slug:artifact?.slug,status:c.status,incoming:c.recipient_id===user.id,
-   excerpt:c.direct_messages[0]?.body.slice(0,110)||c.status,updated:c.updated_at,request:c.status==="pending",unread:ids.has(c.id)};
+   excerpt:c.direct_messages[0]?.body.slice(0,110)||c.status,updated:c.updated_at,request:c.status==="pending",unread:ids.has(c.id)||!!(c.requester_id===user.id?c.requester_reminder:c.recipient_reminder)};
  });
  const selected=rows.find(r=>r.id===query.conversation);
  const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at,read_at,pinned_at,reply_to,sender_reaction,recipient_reaction,deleted_at,edited_at,attachment_name,attachment_bytes,attachment_type,extra_files").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
@@ -69,7 +74,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  <MemberAvatar name={selected.name} src={selected.photo}/>
  <div><strong>{selected.name}{selected.status==="accepted"&&<ActivityLabel id={selected.id}/>}</strong>{selected.handle&&<small>@{selected.handle}</small>}</div>
  <small><LockKeyhole size={14}/> Private</small>
- <Popup safety>{!selected.request&&<Preferences id={selected.id} muted={selected.muted} archived={selected.archived}/>}{!["declined","closed"].includes(selected.status)&&<ConversationSafetyForm conversationId={selected.id}/>}</Popup></div>
+ <Popup safety>{!selected.request&&<Preferences pinned={selected.pinned} id={selected.id} muted={selected.muted} archived={selected.archived}/>}{!["declined","closed"].includes(selected.status)&&<ConversationSafetyForm conversationId={selected.id}/>}</Popup></div>
  <div className="dm-context"><Box size={17}/>{selected.slug?<Link href={"/artifacts/"+selected.slug}>{selected.title} <ArrowUpRight size={14}/></Link>:selected.title}
  {!!pins?.data?.length&&<Lookup pins={pins.data.map(m=>({...m,excerpt:m.body.slice(0,140)}))}/>}
  <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
@@ -87,7 +92,7 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  mine={m.sender_id===user.id?m.sender_reaction:m.recipient_reaction} theirs={m.sender_id===user.id?m.recipient_reaction:m.sender_reaction}/>}
  </article>)}</History>
  {selected.request&&(selected.incoming?<ConversationResponseForm conversationId={selected.id}/>:<p>Waiting for recipient approval.</p>)}
- {selected.status==="accepted"?<Composer snippets={snippets} key={selected.id} id={selected.id}/>:!selected.request&&<p>Conversation {selected.status}.</p>}
+ {selected.status==="accepted"?<Composer viewer={user.id} snippets={snippets} key={user.id+selected.id} id={selected.id}/>:!selected.request&&<p>Conversation {selected.status}.</p>}
  </section>:<div className="dm-empty"><MessagesSquare size={36}/><ActionEmptyState title={rows.length?"Choose a conversation":"Start with shared work"} description={rows.length?"Select a thread or review pending requests.":"Join a public discussion about an artifact. You can request a private conversation with someone working on it too."} actionHref="/discussions" actionLabel="Browse discussions"/></div>}
  </div></ActivityProvider></main></>
 }
