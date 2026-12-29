@@ -1,31 +1,34 @@
 "use client";
+import {Lookup} from "./organize";
 import {ActivityLabel,useTyping} from "./activity";
 import {Photo,upload} from "./media";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {useRef,useState,useEffect,type ReactNode} from "react";
-import {Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
+import {Archive,BellOff,Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
 import {MemberAvatar} from "@/components/member-avatar";
 import {extensions,batchProblem} from "@/lib/dm-file";
 import {readDiagnostic} from "@/lib/diagnostic";
 import {sendDirectMessage} from "@/app/community-actions";
 import {initialCommunityState} from "@/lib/community-contract";
 
-type Item={id:string;status:string;name:string;handle:string;photo?:string|null;title:string;excerpt:string;updated:string;request:boolean;unread:boolean};
+type Item={archived:boolean;muted:boolean;id:string;status:string;name:string;handle:string;photo?:string|null;title:string;excerpt:string;updated:string;request:boolean;unread:boolean};
 export function Sidebar({rows,selected}:{rows:Item[];selected?:string}){
  const [filter,setFilter]=useState("");
  const [requests,setRequests]=useState(!!rows.find(r=>r.id===selected)?.request);
- const shown=rows.filter(r=>r.request===requests&&[r.name,r.handle,r.title].join(" ").toLowerCase().includes(filter.trim().replace(/^@/,"").toLowerCase()));
+ const [archive,setArchive]=useState(!!rows.find(r=>r.id===selected)?.archived);
+ const shown=rows.filter(r=>r.archived===archive&&(archive||r.request===requests)&&[r.name,r.handle,r.title].join(" ").toLowerCase().includes(filter.trim().replace(/^@/,"").toLowerCase()));
  return <aside aria-label="Conversations">
  <label className="dm-search"><Search size={17}/><input type="search" aria-label="Search people or artifacts" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search people or artifacts"/></label>
+ <Lookup names={Object.fromEntries(rows.map(r=>[r.id,r.name]))}/>
  <div className="dm-tabs">{[false,true].map(flag=>{
- const count=rows.filter(r=>r.request===flag&&(flag||r.unread)).length;
- return <button key={String(flag)} aria-pressed={requests===flag} onClick={()=>setRequests(flag)}>{flag?<MailQuestion size={16}/>:<Inbox size={16}/>}{flag?"Requests":"Inbox"}{count>0&&<span>{count}</span>}</button>
- })}</div>
+ const count=rows.filter(r=>!r.archived&&r.request===flag&&(flag||r.unread)).length;
+ return <button key={String(flag)} aria-pressed={!archive&&requests===flag} onClick={()=>{setArchive(false);setRequests(flag)}}>{flag?<MailQuestion size={16}/>:<Inbox size={16}/>}{flag?"Requests":"Inbox"}{count>0&&<span>{count}</span>}</button>
+ })}<button aria-pressed={archive} onClick={()=>setArchive(true)}><Archive size={16}/>Archive</button></div>
  {shown.map(r=><Link key={r.id} prefetch={false} href={"/messages?conversation="+r.id} className="dm-person" aria-current={r.id===selected?"page":undefined}>
- <MemberAvatar src={r.photo} name={r.name}/><div><strong>{r.name}{r.status==="accepted"&&<ActivityLabel id={r.id} compact/>}</strong><span>{r.excerpt}</span><small>{r.title}</small></div>
+ <MemberAvatar src={r.photo} name={r.name}/><div><strong>{r.muted&&<BellOff size={14} aria-label="Muted"/>}{r.name}{r.status==="accepted"&&<ActivityLabel id={r.id} compact/>}</strong><span>{r.excerpt}</span><small>{r.title}</small></div>
  <div><time dateTime={r.updated} suppressHydrationWarning>{new Date(r.updated).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</time>{r.unread&&<i aria-label="Unread"/>}</div></Link>)}
- {!shown.length&&<p className="dm-none">{filter?"No matches. Try a different name or artifact.":requests?"No pending requests.":"No conversations yet. Start with a contributor who shares your work."}</p>}
+ {!shown.length&&<p className="dm-none">{filter?"No matches. Try a different name or artifact.":archive?"No archived conversations.":requests?"No pending requests.":"No conversations yet. Start with a contributor who shares your work."}</p>}
  </aside>
 }
 
@@ -37,9 +40,10 @@ export function Popup({children,safety=false,initial=false}:{children:ReactNode;
  <dialog className="dm-dialog" ref={ref} aria-label={title}><div className="dm-row"><h2>{title}</h2><button aria-label="Close dialog" onClick={()=>ref.current?.close()}><X size={20}/></button></div>{children}</dialog></>
 }
 
-export function History({children,last}:{children:ReactNode;last?:string}){
+export function History({children,last,focus}:{children:ReactNode;last?:string;focus?:string}){
  const ref=useRef<HTMLDivElement>(null);
  useEffect(()=>{const el=ref.current;if(el)el.scrollTop=el.scrollHeight},[last]);
+ useEffect(()=>{if(focus)document.getElementById("message-"+focus)?.scrollIntoView({block:"center"})},[focus]);
  return <div ref={ref} className="dm-history" role="log">{children}</div>
 }
 

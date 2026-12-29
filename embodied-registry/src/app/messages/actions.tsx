@@ -1,10 +1,10 @@
 "use client";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
-import {SmilePlus,Reply,Pencil,Trash2} from "lucide-react";
+import {Pin,PinOff,SmilePlus,Reply,Pencil,Trash2} from "lucide-react";
 import {reactions,type Reaction} from "@/lib/dm-actions";
 
-export function MessageActions({id,own,body,mine,theirs}:{id:string;own:boolean;body:string;mine:Reaction|null;theirs:Reaction|null}){
+export function MessageActions({id,own,body,mine,theirs,pinned}:{id:string;pinned:boolean;own:boolean;body:string;mine:Reaction|null;theirs:Reaction|null}){
  const router=useRouter();
  const [mode,setMode]=useState("");
  const [busy,setBusy]=useState(false);
@@ -25,6 +25,7 @@ export function MessageActions({id,own,body,mine,theirs}:{id:string;own:boolean;
  {[...new Set([mine,theirs])].map(v=>v&&<button key={v} disabled={busy} aria-pressed={v===mine} title={mine===theirs?"Both":v===mine?"You":"Other participant"} onClick={()=>react(v)}>{reactions[v]} {mine===theirs?2:1}</button>)}
  <button aria-label="React" aria-expanded={mode==="react"} onClick={()=>setMode(mode==="react"?"":"react")}><SmilePlus/></button>
  <button aria-label="Reply" onClick={()=>{setMode("");window.dispatchEvent(new CustomEvent("kr:reply",{detail:id}))}}><Reply/></button>
+ <button disabled={busy} aria-label={pinned?"Unpin message":"Pin message"} title={pinned?"Unpin for both":"Pin for both"} aria-pressed={pinned} onClick={()=>change({action:"pin",value:!pinned})}>{pinned?<PinOff/>:<Pin/>}</button>
  {own&&<>
  <button aria-label="Edit message" onClick={()=>setMode("edit")}><Pencil/></button>
  <button aria-label="Delete message" onClick={()=>setMode("delete")}><Trash2/></button>

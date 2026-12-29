@@ -107,3 +107,14 @@ dialog.dm-viewer .dm-enlarged img{width:200%;height:200%}
 .dm-history article .dm-parent,.dm-reply{display:block;padding:7px 10px;border-left:3px solid currentColor;background:#819d9726;color:inherit;font-size:14px;overflow-wrap:anywhere}
 .dm-reply{display:flex}
 .dm-history article:target{outline:3px solid #cf9328;outline-offset:2px;scroll-margin:12px}
+
+.dm-app .dm-tabs{gap:4px;padding:0 6px;flex-wrap:wrap}
+.dm-app .dm-tabs button:not(dialog *){font-size:13px;padding:9px 5px;gap:4px}
+.dm-lookup,.dm-prefs button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;background:#e9f2ed;color:var(--forest);font:inherit;font-size:14px;padding:8px 12px;cursor:pointer}
+.dm-app aside>.dm-lookup{margin:0 12px 8px}
+.dm-prefs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.dm-prefs small,.dm-results small{display:block;color:#51665e;padding:6px 0}
+.dm-results input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.dm-results a{display:block;padding:12px;overflow-wrap:anywhere;border-top:1px solid var(--line);color:inherit}
+.dm-results strong{display:block;font-size:14px}
+.dm-results a:hover{background:#edf4ef}

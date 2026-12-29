@@ -1,6 +1,7 @@
 "use server";
 import { batchProblem, objectKey, limit } from "@/lib/dm-file";
 import { prepareUpload } from "@/lib/dm-upload";
+import { preference,preferenceKey } from "@/lib/dm-actions";
 import { signalInboxes } from "@/lib/inbox-live";
 import { readConversation } from "@/lib/conversation-read";
 import { getFieldNote } from "@/lib/field-notes";
@@ -186,6 +187,30 @@ export async function respondToConversation(_: CommunityState, form: FormData): 
   } catch (error) { return fail(error instanceof Error ? error.message : "Response failed."); }
 }
 
+export async function findMessages(term:string):Promise<{id:string;conversation_id:string;excerpt:string}[]>{
+  if(typeof term!=="string"||term.trim().length<2||term.length>100)return [];
+  const {user,service}=await context();
+  const {data,error}=await service.rpc("search_private_messages",{viewer:user.id,term:term.trim()});
+  if(error)throw error;
+  return data;
+}
+
+export async function setConversationPreference(input:unknown){
+  const {user,service}=await context();
+  const parsed=preference.safeParse(input);
+  if(!parsed.success)return false;
+  const {id,field,value}=parsed.data;
+  const {data}=await service.from("message_conversations").select("requester_id,recipient_id").eq("id",id).maybeSingle();
+  if(!data||![data.requester_id,data.recipient_id].includes(user.id))return false;
+  const requester=data.requester_id===user.id;
+  const updated=await service.from("message_conversations").update({[preferenceKey(requester,field)]:value})
+    .eq("id",id).eq(requester?"requester_id":"recipient_id",user.id).neq("status","pending").select("id").maybeSingle();
+  if(!updated.data)return false;
+  signalInboxes(service,user.id);
+  revalidatePath("/messages");
+  return true;
+}
+
 export async function sendDirectMessage(_: CommunityState, form: FormData): Promise<CommunityState> {
   try {
     const { user, service } = await context();
@@ -196,7 +221,7 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
     const body = String(form.get("body") ?? "").trim();
     const parsed = directMessageSchema.safeParse({ ...Object.fromEntries(form), body: body || (upload ? "Attachment: " + upload.name : "") });
     if (!parsed.success) return fail(parsed.error.issues[0].message);
-    const conversation = await service.from("message_conversations").select("id,requester_id,recipient_id,status").eq("id", parsed.data.conversation_id).maybeSingle();
+    const conversation = await service.from("message_conversations").select("id,requester_id,recipient_id,status,requester_muted,recipient_muted").eq("id", parsed.data.conversation_id).maybeSingle();
     if (!conversation.data || conversation.data.status !== "accepted" || ![conversation.data.requester_id, conversation.data.recipient_id].includes(user.id)) return fail("Conversation is not available.");
     const other = conversation.data.requester_id === user.id ? conversation.data.recipient_id : conversation.data.requester_id;
     const [blocked, recent] = await Promise.all([
@@ -238,7 +263,8 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
     }
     await activity(service, user.id, "direct_message_sent", conversation.data.id, sent.data.id);
     await service.from("message_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.data.id);
-    await notify(service, [other], "direct_message", "New private coordination message", "A contributor sent a message in an accepted conversation.", "/messages/"+conversation.data.id, user.id, sent.data.id);
+    const muted=conversation.data.requester_id===other?conversation.data.requester_muted:conversation.data.recipient_muted;
+    if(!muted) await notify(service, [other], "direct_message", "New private coordination message", "A contributor sent a message in an accepted conversation.", "/messages/"+conversation.data.id, user.id, sent.data.id);
     signalInboxes(service, user.id, other);
     revalidatePath("/messages");
     return { ok: true, message: "Message sent." };
