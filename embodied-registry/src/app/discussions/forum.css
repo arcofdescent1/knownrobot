@@ -34,3 +34,7 @@
 .kf-thread .discussion-posts li{min-width:0;overflow-wrap:anywhere;padding:10px}
 @media(max-width:1040px){.kf-layout{grid-template-columns:180px minmax(0,1fr)}.kf-layout aside{grid-column:2}}
 @media(max-width:740px){.kf-layout{display:block}.kf-layout nav{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:16px}.kf-layout nav strong{display:none}.kf-layout nav a,.kf-sort a{font-size:13px;padding:9px 6px}.kf-thread .discussion-posts li{padding:6px 0}.kf-thread .kf-nested{padding-left:6px}.kr-forum header{margin-bottom:12px}.kr-vote button{padding:12px}.kf-layout aside{margin-top:16px}}
+
+.kr-forum .kf-layout>nav{display:block;justify-self:stretch;align-self:start;width:100%;min-width:0}
+.kr-forum .kf-layout>nav a{height:auto;width:100%;justify-content:flex-start}
+@media(max-width:740px){.kr-forum .kf-layout>nav{display:flex;align-items:flex-start}.kr-forum .kf-layout>nav a{width:auto}}

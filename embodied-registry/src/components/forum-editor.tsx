@@ -42,6 +42,12 @@ export function ForumPicker({done}:{done?:object}){
   if(!problem)set(next);
   ref.current!.dispatchEvent(new Event("input",{bubbles:true}));
  }
+ useEffect(()=>{
+  const parent=ref.current?.form;
+  const reset=()=>{set([]);fail("")};
+  parent?.addEventListener("reset",reset);
+  return ()=>parent?.removeEventListener("reset",reset);
+ },[]);
  useEffect(()=>{if(done)queueMicrotask(()=>{set([]);fail("")})},[done]);
  return <div className="kf-uploads">
  <input hidden type="file" name="media" multiple accept={extensions} ref={ref} aria-label="Public attachments" onChange={e=>{if(e.currentTarget.files?.length)update([...files,...Array.from(e.currentTarget.files)])}}/>
