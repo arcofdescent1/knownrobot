@@ -12,3 +12,11 @@ test('forum nests descendants and retains replies with missing parents',()=>{
  assert.equal(tree.get('b')[0].id,'c');
  assert.deepEqual(tree.get('').map(p=>p.id),['a','d']);
 });
+
+test('mentions link once per recipient and ignore fenced and inline code',()=>{
+ const {forumText}=require('../.test-build/src/lib/forum-text');
+ const result=forumText('Hello @Alex and @alex. `@example` '+ '\n```py\n@sample\n```');
+ assert.deepEqual(result.handles,['alex']);
+ assert.match(result.text,/people\/alex/);
+ assert.equal(forumText('@one @two @three @four @five @six').handles.length,5);
+});

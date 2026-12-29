@@ -1,9 +1,10 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
+import {Toolbar,ReplyPreview} from "./forum-editor";
 import {sendEvent} from "./analytics";
-export function ReplyDraft({threadId,path,ready,needsHandle,done}:{threadId:string;path?:string;ready:boolean;needsHandle?:boolean;done?:{ok:boolean}}){
- const key="kr.reply.v1:"+threadId;
+export function ReplyDraft({threadId,path,ready,needsHandle,done,parentId}:{threadId:string;parentId?:string;path?:string;ready:boolean;needsHandle?:boolean;done?:{ok:boolean}}){
+ const key="kr.reply.v1:"+threadId+(parentId?":"+parentId:"");
  const [text,setText]=useState("");
  const [notice,setNotice]=useState("");
  const edited=useRef(false);
@@ -31,9 +32,13 @@ export function ReplyDraft({threadId,path,ready,needsHandle,done}:{threadId:stri
   }catch{setNotice("Could not save. Copy your text before leaving.")}
  }
  return <>
+ <Toolbar/>
  <label>Add a public contribution (mention someone with @handle)
- <textarea name="body" required minLength={10} maxLength={5000} rows={6} value={text} onChange={e=>{edited.current=true;setText(e.target.value)}}
+ <textarea name="body" required minLength={10} maxLength={5000} rows={6} value={text} onChange={e=>{edited.current=true;const value=e.target.value;setText(value);
+ try{if(value)localStorage.setItem(key,JSON.stringify({time:Date.now(),text:value}));else localStorage.removeItem(key);setNotice(value?"Draft saved on this device.":"")}
+ catch{setNotice("Could not save draft.")}}}
  placeholder={"Source and commit:\nWhat I compared:\nWhat I observed:\nWhat remains unknown:"}/></label>
+ <ReplyPreview text={text}/>
  <p>Remove secrets and personal details. Save only on a trusted device. Saved drafts can be read by anyone using this browser.</p>
  <button type="button" disabled={!text.trim()} onClick={save}>Save draft on this device</button>
  <button type="button" onClick={()=>{try{localStorage.removeItem(key);setText("");setNotice("Draft discarded.")}catch{setNotice("Clear site storage to remove the draft.")}}}>Discard draft</button>

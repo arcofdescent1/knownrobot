@@ -16,7 +16,7 @@ export async function listDiscussionFeed({ board,kind, status, artifactIds, note
   const client = getPublicSupabaseClient();
   if (!client) return [];
   if (artifactIds && !artifactIds.length) return [];
-  let query = client.from("discussion_threads").select("id,board,author_id,tags,accepted_post_id,artifact_id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title),discussion_posts!discussion_posts_thread_id_fkey(count)").order("updated_at", { ascending: false }).limit(1000);
+  let query = client.from("discussion_threads").select("id,files,board,author_id,tags,accepted_post_id,artifact_id,kind,title,body,desired_outcome,status,created_at,updated_at,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title),discussion_posts!discussion_posts_thread_id_fkey(count)").order("updated_at", { ascending: false }).limit(1000);
   if(board)query=query.eq("board",board);
   if(subscribed){
     if(!subscribed.length)return [];
@@ -43,7 +43,7 @@ export const readDiscussionThread = cache(async (id: string) => {
   if (!client) throw new Error("Discussions are unavailable.");
   const [thread, posts, history] = await Promise.all([
     client.from("discussion_threads").select("*,profiles!discussion_threads_author_id_fkey(handle,display_name),publisher:assessment_assessors!discussion_threads_author_publisher_id_fkey(handle,display_name),artifacts(slug,title,summary)").eq("id", id).maybeSingle(),
-    client.from("discussion_posts").select("id,parent_id,body,created_at,author_id,profiles!discussion_posts_author_id_fkey(handle,display_name)").eq("thread_id", id).order("created_at"),
+    client.from("discussion_posts").select("id,files,parent_id,body,created_at,author_id,profiles!discussion_posts_author_id_fkey(handle,display_name)").eq("thread_id", id).order("created_at"),
     client.from("discussion_history").select("id,from_status,to_status,note,created_at,profiles!discussion_history_actor_id_fkey(handle,display_name)").eq("thread_id", id).order("created_at", { ascending: false }),
   ]);
   if (thread.error || posts.error || history.error) throw new Error("Discussion is temporarily unavailable.");

@@ -1,0 +1,16 @@
+.kf-rich,.kf-files,.kf-uploads{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.kf-rich{line-height:1.65;overflow:auto}
+.kf-rich pre,.kf-rich table{display:block;max-width:100%;overflow:auto}
+.kf-rich pre{background:#111923;color:#ecf3ff;border-radius:12px;padding:14px;white-space:pre;font-size:14px}
+.kf-rich pre code.hljs{padding:0}
+.kf-rich :not(pre)>code{background:#e4eee9;color:#124639;padding:2px 5px;border-radius:4px}
+.kf-rich blockquote{border-left:3px solid #387565;margin:0;padding:2px 14px;background:#f1f7f4}
+.kf-rich :is(td,th){padding:6px;border:1px solid #c7d9d1}
+.kf-files img{max-width:100%;max-height:380px;border-radius:10px;display:block;margin:8px 0}
+.kf-files a{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:4px 0}
+.kf-tools,.kf-uploads>div{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.identity-form .kf-tools button,.identity-form .kf-uploads button,.kf-save{background:#e8f2ed;color:#104232;border:0;border-radius:9px;display:inline-flex;align-items:center;gap:5px;padding:10px;cursor:pointer;font:inherit;width:auto}
+.kf-tools button:hover,.kf-save[aria-pressed=true]{background:#164e40;color:white}
+.kf-uploads input[hidden]{display:none}
+.kf-uploads small{display:block;margin:8px 0}
+.kf-uploads img{width:68px;height:54px;object-fit:cover;border-radius:6px}

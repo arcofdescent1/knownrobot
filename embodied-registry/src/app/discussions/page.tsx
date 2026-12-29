@@ -1,3 +1,5 @@
+import {SavePost} from "@/components/participation";
+import {ForumFiles} from "@/components/forum-content";
 import "./forum.css";
 import {Vote} from "@/components/forum-vote";
 import {scores} from "@/lib/forum-reader";
@@ -28,6 +30,9 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
   const client=await getSessionClient();
   const user=client?(await client.auth.getUser()).data.user:null;
   const db=getServiceSupabaseClient();
+  const bookmarks=user?await db?.from("forum_bookmarks").select("target,thread_id,post_id").eq("account_id",user.id).order("created_at",{ascending:false}):null;
+  const saved=bookmarks?.data||[];
+  if(params.view==="saved")subscribed=[...new Set(saved.map(r=>r.thread_id))];
   if(params.view==="subscriptions"){
     const subs=user?await db?.from("thread_preferences").select("thread_id").eq("account_id",user.id).eq("following",true):null;
     subscribed=(subs?.data||[]).map(r=>r.thread_id);
@@ -63,6 +68,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
    <Link aria-current={!board?"page":undefined} href="/discussions"><Layers/>All discussions</Link>
    {Object.entries(boards).map(([k,[label]],i)=>{const Icon=icons[i];return <Link key={k} aria-current={board===k?"page":undefined} href={"/discussions?board="+k}><Icon/>{label}</Link>})}
    <strong>Your activity</strong>
+   <Link href="/discussions?view=saved">Saved posts</Link>
    <Link href={href({view:"subscriptions"})}>My subscriptions</Link>
    <Link href={href({view:"following"})}>Followed artifacts</Link>
    <Link href="/contributions">My contributions</Link>
@@ -89,11 +95,13 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
      <small>{t.kind.replaceAll("_"," ")} · {t.status.replaceAll("_"," ")} {t.accepted_post_id&&" · Accepted answer"}</small>
      <p>{t.body.slice(0,260)}{t.body.length>260?"…":""}</p>
      {t.tags?.map((v:string)=><Link key={v} href={href({tag:v})}>#{v} </Link>)}
+     <ForumFiles id={t.id} files={t.files?.slice(0,1)}/>
+     {view==="saved"&&saved.filter(s=>s.thread_id===t.id&&s.post_id).map((s,i)=><Link key={s.target} href={url+"#post-"+s.target}>Saved reply {i+1} ↗ </Link>)}
      <EditorialUpdate id={t.id}/>
-     <footer><Vote thread={t.id} initial={votes[t.id]} own={!!user&&user.id===t.author_id} signed={!!user}/><Link href={url}><MessagesSquare/>{count} {count===1?"reply":"replies"}</Link>{artifact&&<Link href={"/artifacts/"+artifact.slug}>{artifact.title}</Link>}</footer>
+     <footer>{user&&<SavePost thread={t.id} saved={saved.some(s=>s.target===t.id)}/>}<Vote thread={t.id} initial={votes[t.id]} own={!!user&&user.id===t.author_id} signed={!!user}/><Link href={url}><MessagesSquare/>{count} {count===1?"reply":"replies"}</Link>{artifact&&<Link href={"/artifacts/"+artifact.slug}>{artifact.title}</Link>}</footer>
     </article>
    })}
-   {!user&&(view==="subscriptions"||view==="following")?<Link href={"/login?next="+encodeURIComponent(href({}))}>Log in to see your feed</Link>:!threads.length&&<ActionEmptyState title="No discussions found" description="Clear the filters or start a discussion." actionHref={ask} actionLabel="Ask a question"/>}
+   {!user&&(view==="saved"||view==="subscriptions"||view==="following")?<Link href={"/login?next="+encodeURIComponent(href({}))}>Log in to see your feed</Link>:!threads.length&&<ActionEmptyState title="No discussions found" description="Clear the filters or start a discussion." actionHref={ask} actionLabel="Ask a question"/>}
    <div className="kf-sort">{page>1&&<Link href={href({page:String(page-1)})}>Previous</Link>}{page*20<threads.length&&<Link href={href({page:String(page+1)})}>Next</Link>}</div>
    </section>
    <aside><strong>Get a useful answer</strong><p>Include your robot, software versions, expected behavior and the exact error. Remove secrets from logs.</p>

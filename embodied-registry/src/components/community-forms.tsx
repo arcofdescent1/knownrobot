@@ -1,4 +1,5 @@
 "use client";
+import {ForumPicker} from "./forum-editor";
 import {ReplyDraft} from "./reply-draft";
 import {sources} from "@/lib/outreach";
 import Link from "next/link";
@@ -34,7 +35,8 @@ export function DiscussionReplyForm({ threadId, parentId = "" }: { threadId: str
   useEffect(()=>{if(state.ok)sendEvent("reply_published")},[state]);
   return <form action={action} className="identity-form compact-form" data-analytics-event="discussion_reply">
     <input type="hidden" name="thread_id" value={threadId} /><input type="hidden" name="parent_id" value={parentId} />
-    {parentId?<label>Reply to this contribution<textarea name="body" required minLength={10} maxLength={5000} rows={5}/></label>:<ReplyDraft ready threadId={threadId} done={state}/>}
+    <ReplyDraft ready threadId={threadId} parentId={parentId} done={state}/>
+    <ForumPicker done={state}/>
     <a href="/people" target="_blank" rel="noreferrer">Find a contributor to mention ↗</a>
     <label>Which invitation brought you here? (optional)
     <select name="invitation" defaultValue=""><option value="">Prefer not to say</option>{Object.entries(sources).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label>

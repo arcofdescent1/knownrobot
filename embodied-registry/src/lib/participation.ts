@@ -1,4 +1,6 @@
 import "server-only";
+import {forumText} from "./forum-text";
+import {signalInboxes} from "./inbox-live";
 import {after} from "next/server";
 import {getServiceSupabaseClient} from "./supabase/server";
 import {deliverCommunityMail} from "./community-mail";
@@ -6,7 +8,7 @@ type DB=NonNullable<ReturnType<typeof getServiceSupabaseClient>>;
 export function scheduleMail(){after(async()=>{await deliverCommunityMail().catch(()=>false);});}
 export async function announce(db:DB, args:{actor:string;thread:string;key:string;href:string;body?:string;recipients?:Array<string|null>;kind:"question"|"reply"|"answer"|"status";title:string}){
  const {actor,thread,key,href,body,kind,title}=args;
- const handles=Array.from(new Set(Array.from((body||"").matchAll(/(?:^|\s)@([a-z0-9][a-z0-9-]{2,38})(?=[\s.,!?;:]|$)/gi),m=>m[1].toLowerCase()))).slice(0,5);
+ const {handles}=forumText(body||"");
  const [prefs,blocks,mentions]=await Promise.all([
    db.from("thread_preferences").select("account_id,following").eq("thread_id",thread),
    db.from("account_blocks").select("*").or("blocker_id.eq."+actor+",blocked_id.eq."+actor),
@@ -25,6 +27,6 @@ export async function announce(db:DB, args:{actor:string;thread:string;key:strin
  });
  if(rows.length){
    const result=await db.from("notifications").upsert(rows,{onConflict:"recipient_id,event_type,resource_key",ignoreDuplicates:true});
-   if(!result.error)scheduleMail();
+   if(!result.error){scheduleMail();signalInboxes(db,...rows.map(r=>r.recipient_id!))}
  }
 }

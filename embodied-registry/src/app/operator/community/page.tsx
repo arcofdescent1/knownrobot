@@ -10,7 +10,7 @@ export default async function Community(){
  const {service,reportStart}=await requireOperator();
  const [outreach,metrics,reports,messages,returns,traffic,diagnostics]=await Promise.all([
  service.rpc("outreach_results"),service.rpc("community_metrics"),
- service.from("community_reports").select("id,reason,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
+ service.from("community_reports").select("id,reason,details,created_at,thread_id,target_id,discussion_threads(title,artifacts(slug))").is("decision",null).order("created_at").limit(100),
  service.from("message_reports").select("id,reason,status").eq("status","open").limit(100), service.rpc("contributor_returns"),
  service.from("traffic_counts").select("landing,channel,event,hits").gte("day",reportStart).neq("channel","qa").in("event",["open_checks_view","finding_invitation_open","finding_draft_saved","discussion_reply","reply_published"]).limit(1000),
  service.from("traffic_counts").select("event,hits").gte("day",reportStart).neq("channel","qa").in("event",["doctor_matched","doctor_unmatched","diagnostic_copy","diagnostic_guide","diagnostic_compare","diagnostic_question_start","diagnostic_resolved","diagnostic_blocked"]).limit(1000)
@@ -55,7 +55,8 @@ export default async function Community(){
  const reply=r.thread_id!==r.target_id;
  const path=(a?"/artifacts/"+a.slug:"")+"/discussions/"+r.thread_id+(reply?"#post-"+r.target_id:"");
  return <article key={r.id}><Link href={path}>{r.reason} · {thread?.title} · {reply?"reply":"question"}</Link>
- <form className="identity-form" action={moderate}><input type="hidden" name="report" value={r.id}/>
+ <p>{new Date(r.created_at).toLocaleString("en-US")} · {r.details||"No additional context"}</p>
+ <form className="identity-form" action={moderate}><label>Private review note<textarea name="note" maxLength={500}/></label><input type="hidden" name="report" value={r.id}/>
  <button name="decision" value="dismiss">Dismiss report</button><details><summary>Moderate</summary><button name="decision" value="remove">Replace reported content with a removal notice</button></details></form></article>
  })}
  <h2>Private message reports</h2><p>{messages.data.length} open. Private text is excluded.</p>

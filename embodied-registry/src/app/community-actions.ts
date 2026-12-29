@@ -1,5 +1,6 @@
 "use server";
 import { batchProblem, objectKey, limit } from "@/lib/dm-file";
+import {storeForumFiles} from "@/lib/forum-media";
 import { prepareUpload } from "@/lib/dm-upload";
 import { redirect } from "next/navigation";
 import { preference,preferenceKey } from "@/lib/dm-actions";
@@ -52,8 +53,9 @@ export async function createDiscussion(_: CommunityState, form: FormData): Promi
     if (artifact.data && parsed.data.kind === "maintainer_announcement" && !await canManageThread(service, user.id, { author_id: "", artifact_id: artifact.data.id })) return fail("Only a verified artifact maintainer can publish a maintainer announcement.");
     const recent=await service.from("discussion_threads").select("id",{head:true,count:"exact"}).eq("author_id",user.id).gte("created_at",new Date(Date.now()-3600000).toISOString());
     if((recent.count||0)>=5)return fail("Five discussions per hour. Try again later.");
-    const created = await service.from("discussion_threads").insert({ ...parsed.data, author_id: user.id }).select("id").single();
-    if (created.error) throw created.error;
+    const media=await storeForumFiles(service,form);
+    const created = await service.from("discussion_threads").insert({ id:media.id,files:media.files,...parsed.data, author_id: user.id }).select("id").single();
+    if (created.error){await media.discard();throw created.error;}
     await service.from("discussion_history").insert({ thread_id: created.data.id, actor_id: user.id, from_status: null, to_status: "open", note: "Discussion created." });
     const isRequest = ["reproduction_request", "evidence_request"].includes(parsed.data.kind);
     await activity(service, user.id, isRequest ? "collaboration_request_started" : "discussion_started", artifact_id ?? created.data.id, created.data.id);
@@ -76,8 +78,9 @@ export async function replyToDiscussion(_: CommunityState, form: FormData): Prom
     if(parsed.data.parent_id && !(await service.from("discussion_posts").select("id").eq("id",parsed.data.parent_id).eq("thread_id",thread.data.id).maybeSingle()).data)return fail("Reply does not belong to this thread.");
     const recent=await service.from("discussion_posts").select("id",{head:true,count:"exact"}).eq("author_id",user.id).gte("created_at",new Date(Date.now()-3600000).toISOString());
     if((recent.count||0)>=30)return fail("Reply limit reached. Try again later.");
-    const post = await service.from("discussion_posts").insert({ thread_id: parsed.data.thread_id, parent_id: parsed.data.parent_id || null, body: parsed.data.body, author_id: user.id }).select("id").single();
-    if (post.error) throw post.error;
+    const media=await storeForumFiles(service,form);
+    const post = await service.from("discussion_posts").insert({ id:media.id,files:media.files,thread_id: parsed.data.thread_id, parent_id: parsed.data.parent_id || null, body: parsed.data.body, author_id: user.id }).select("id").single();
+    if (post.error){await media.discard();throw post.error;}
     const source=form.get("invitation");
     if(validSource(source)){
       try{
@@ -91,7 +94,7 @@ export async function replyToDiscussion(_: CommunityState, form: FormData): Prom
     await activity(service, user.id, "discussion_replied", thread.data.artifact_id ?? thread.data.id, post.data.id);
     await announce(service,{kind:"reply",thread:thread.data.id,actor:user.id,key:post.data.id,title:thread.data.title,body:parsed.data.body,
       recipients:[thread.data.author_id,...(participants.data||[]).map(r=>r.author_id)],
-      href:(artifact?"/artifacts/"+artifact.slug:"")+"/discussions/"+thread.data.id});
+      href:(artifact?"/artifacts/"+artifact.slug:"")+"/discussions/"+thread.data.id+"#post-"+post.data.id});
     revalidatePath(artifact ? `/artifacts/${artifact.slug}/discussions/${thread.data.id}` : `/discussions/${thread.data.id}`);
     return { ok: true, message: "Reply published." };
   } catch (error) { return fail(error instanceof Error ? error.message : "Reply could not be published."); }

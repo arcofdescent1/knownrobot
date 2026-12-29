@@ -1,4 +1,6 @@
 "use client";
+import {Toolbar,ForumPicker} from "./forum-editor";
+import {RichText} from "./forum-content";
 import {boards,type Board} from "@/lib/forum";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createDiscussion } from "@/app/community-actions";
@@ -50,7 +52,7 @@ export function Composer({board,path,kind,selected,note,records,signedIn,handle}
     }
     return true;
   }
-  return <form className="identity-form" ref={form} action={action} onChange={()=>{setPreview(undefined);save();}}
+  return <form className="identity-form" ref={form} action={action} onInput={()=>setPreview(undefined)} onChange={()=>{setPreview(undefined);save();}}
     onSubmit={event=>{if(!previewValid()){event.preventDefault();return;} if(!preview || !signedIn || !handle){event.preventDefault();save();setPreview(new FormData(event.currentTarget));}}}>
     {note && <input type="hidden" name="field_note_slug" value={note}/>}
     <label>Community board<select name="board" defaultValue={board||"general"}>{Object.entries(boards).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}</select></label>
@@ -68,15 +70,17 @@ export function Composer({board,path,kind,selected,note,records,signedIn,handle}
       {records.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}
     </select></label>
     <p><a target="_blank" rel="noreferrer" href="/people">Find a contributor to mention ↗</a></p>
+    <ForumPicker done={state}/>
     <label>Tags (up to five, comma separated)<input name="tags" maxLength={150} placeholder="so-101, lerobot, cameras"/></label>
     <label>Title<input name="title" required minLength={8} maxLength={180} placeholder="Why does my SO-101 wrist camera work but front fails?"/></label>
+    <Toolbar/>
     <label>Details (at least 40 characters, use @handle to mention someone)<textarea name="body" required minLength={40} maxLength={5000} rows={6}/></label>
     <label>What would help? (at least 12 characters for reproduction and evidence requests)<textarea name="desired_outcome" maxLength={1000} rows={2}/></label>
     <p ref={status} role="status">Drafts stay on this browser. Discard before leaving a shared device.</p>
     <button type="button" onClick={()=>{form.current?.reset();setPreview(undefined);try{localStorage.removeItem(key);}catch{}if(status.current)status.current.textContent="Draft discarded.";}}>Discard draft</button>
     {preview && <article className="discussion-root" style={{overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>
       <p className="eyebrow">Public preview</p><h2>{String(preview.get("title"))}</h2>
-      <p>{String(preview.get("body"))}</p><p>{String(preview.get("desired_outcome"))}</p></article>}
+      <RichText body={String(preview.get("body"))}/><p>{String(preview.get("desired_outcome"))}</p></article>}
     {!signedIn ? <p><a className="primary-link" onClick={save} href={"/signup?next="+next}>Create an account to publish</a> or <a onClick={save} href={"/login?next="+next}>Sign in</a></p> :
       !handle ? <a className="primary-link" onClick={save} href={"/settings/profile?next="+next}>Choose a public handle to continue</a> : <p>Posting publicly as @{handle}</p>}
     {(!preview || (signedIn && handle)) && <button disabled={pending||state.ok} type="submit">{pending?"Publishing…":preview?"Publish discussion":"Preview discussion"}</button>}

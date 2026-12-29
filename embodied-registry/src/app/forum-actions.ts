@@ -19,3 +19,18 @@ export async function vote(raw:unknown){
  if(result.error)throw Error();
  return (await scores([thread],user.id))[target]??{score:0,mine:0};
 }
+
+export async function bookmark(input:unknown){
+ const {thread,post,save}=z.object({thread:z.uuid(),post:z.uuid().optional(),save:z.boolean()}).parse(input);
+ const {user}=await requireIdentity();
+ const db=getServiceSupabaseClient();
+ if(!db||!user.email_confirmed_at)throw Error();
+ if(post&&save){
+  const target=await db.from("discussion_posts").select("id").eq("id",post).eq("thread_id",thread).neq("body","[Removed by moderation]").maybeSingle();
+  if(!target.data)throw Error();
+ }
+ const result=save?await db.from("forum_bookmarks").insert({account_id:user.id,thread_id:thread,post_id:post??null}):
+ await db.from("forum_bookmarks").delete().eq("account_id",user.id).eq("target",post||thread);
+ if(result.error&&result.error.code!=="23505")throw Error();
+ return save;
+}

@@ -32,7 +32,7 @@ export async function participate(_:string,form:FormData):Promise<string>{
    message=action==="follow"?"Following this discussion.":"This discussion is muted.";
  }else if(action==="report"){
    const reason=z.enum(["Spam","Harassment","Unsafe advice","Other"]).parse(form.get("reason"));
-   const {error}=await db.from("community_reports").insert({reporter_id:id,thread_id:tid,target_id:post?.id||tid,reason});
+   const {error}=await db.from("community_reports").insert({reporter_id:id,thread_id:tid,target_id:post?.id||tid,reason,details:String(form.get("details")||"").trim().slice(0,800)});
    return error?(error.code==="23505"?"Already reported.":"Report failed."):"Sent privately to moderators.";
  }else{
    if(!post||post.author_id===id||post.body==="[Removed by moderation]")return "Choose another contributor’s reply.";
@@ -61,10 +61,10 @@ export async function preferences(_:string,form:FormData){
  return "Email preferences saved.";
 }
 export async function moderate(form:FormData){
- const {service}=await requireOperator();
+ const {service,user}=await requireOperator();
  const rid=z.uuid().parse(form.get("report"));
  const outcome=z.enum(["dismiss","remove"]).parse(form.get("decision"));
- const {error}=await service.rpc("moderate_community_report",{rid,outcome});
+ const {error}=await service.rpc("review_forum_report",{rid,outcome,actor:user.id,note:String(form.get("note")||"").trim().slice(0,500)});
  if(error)throw Error("Could not review this report.");
  revalidatePath("/operator/community");revalidatePath("/discussions");
 }
