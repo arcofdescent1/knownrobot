@@ -1,7 +1,7 @@
 import {attachments} from "@/lib/dm-file";
 import "./messages.css";
 import {ActivityProvider,ActivityLabel} from "./activity";
-import Image from "next/image";
+import {Photo} from "./media";
 import {Download,Check,CheckCheck} from "lucide-react";
 import {ArrowLeft,Box,LockKeyhole,MessagesSquare,FileText,ArrowUpRight} from "lucide-react";
 import {Sidebar,Popup,Composer,History} from "./inbox";
@@ -58,9 +58,10 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
  <History last={history.at(-1)?.id}>{history.map(m=><article key={m.id} className={m.sender_id===user.id?"dm-own":""}>
  {(!m.attachment_name||m.body!=="Attachment: "+m.attachment_name)&&<p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>}
- {m.attachment_name&&(selected.status==="accepted"?attachments(m).map((file,index)=><a key={index} className="dm-download" download={file.name} href={"/api/messages/files/"+m.id+"?part="+index}>
- {file.type.startsWith("image/")&&<Image unoptimized src={"/api/messages/files/"+m.id+"?part="+index+"&preview"} alt={file.name} width={260} height={160}/>}
- <span><Download size={16}/> {file.name} · {Math.ceil(file.bytes/1024)} KiB</span></a>):<p>Attachment unavailable</p>)}
+ {m.attachment_name&&(selected.status==="accepted"?attachments(m).map((file,index)=><div key={index}>
+ {file.type.startsWith("image/")&&<Photo url={"/api/messages/files/"+m.id+"?part="+index} name={file.name}/>}
+ <a className="dm-download" download={file.name} href={"/api/messages/files/"+m.id+"?part="+index}>
+ <span><Download size={16}/> {file.name} · {Math.ceil(file.bytes/1024)} KiB</span></a></div>):<p>Attachment unavailable</p>)}
  <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC{selected.status==="accepted"&&m.sender_id===user.id&&<span className="dm-receipt" title={m.read_at?"Read "+new Date(m.read_at).toUTCString():"Message sent"}>
  {m.read_at?<><CheckCheck size={15}/> Read</>:<><Check size={15}/> Sent</>}</span>}</time></article>)}</History>
  {selected.request&&(selected.incoming?<ConversationResponseForm conversationId={selected.id}/>:<p>Waiting for recipient approval.</p>)}

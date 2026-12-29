@@ -1,5 +1,7 @@
 "use client";
 import {ActivityLabel,useTyping} from "./activity";
+import {Photo,upload} from "./media";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {useRef,useState,useEffect,type ReactNode} from "react";
 import {Search,SquarePen,X,Inbox,MailQuestion,Ellipsis,Paperclip,Send,FileText} from "lucide-react";
@@ -44,6 +46,8 @@ export function History({children,last}:{children:ReactNode;last?:string}){
 export function Composer({id}:{id:string}){
  const [body,setBody]=useState(""),[attach,setAttach]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const typing=useTyping(id);
+ const router=useRouter();
+ const [percent,setPercent]=useState(0);
  const [files,setFiles]=useState<File[]>([]);
  const [drag,setDrag]=useState(false);
  const picker=useRef<HTMLInputElement>(null);
@@ -75,7 +79,9 @@ export function Composer({id}:{id:string}){
  onSubmit={async e=>{
   e.preventDefault();if(busy)return;typing(false);
   const form=new FormData(e.currentTarget);for(const file of files)form.append("attachment",file);setBusy(true);setError("");
-  try{const result=await sendDirectMessage(initialCommunityState,form);
+  setPercent(0);
+  try{const result=files.length?await upload(form,setPercent):await sendDirectMessage(initialCommunityState,form);
+   if(result.ok&&files.length)router.refresh();
    if(result.ok){setBody("");setFiles([])}else setError(result.message);
   }catch{setError("Delivery uncertain. Check the thread before retrying.")}finally{setBusy(false)}
  }}>
@@ -86,9 +92,11 @@ export function Composer({id}:{id:string}){
   add(Array.from(e.target.files||[]));e.target.value="";
  }}/>
  <div className="dm-queue" aria-live="polite">{files.map((file,i)=><div key={i} className="dm-row dm-picked">
+ {/\.(png|jpe?g|webp)$/i.test(file.name)&&<Photo file={file} name={file.name}/>}
  <span>{file.name} · {Math.ceil(file.size/1024)} KiB</span>
  <button type="button" disabled={busy} aria-label={"Remove "+file.name} onClick={()=>{setFiles(files.filter((_,j)=>j!==i));setError("")}}><X size={16}/></button></div>)}</div>
  <small>{drag?"Drop files here":files.length?files.length+"/5 · "+Math.ceil(files.reduce((n,f)=>n+f.size,0)/1024)+" / 3072 KiB · Remove secrets before sending.":"Drop files or paste images · 5 files · 3 MiB total"}</small>
+ {busy&&files.length>0&&<label className="dm-progress"><span role="status">{percent===100?"Upload complete · Sending…":"Uploading "+percent+"%"}</span><progress max={100} value={percent}/></label>}
  {error&&<p role="alert">{error}</p>}
  <div className="dm-row dm-tools"><button type="button" disabled={busy} onClick={()=>picker.current?.click()}><Paperclip size={16}/>Attach</button>
  <button type="button" disabled={busy} aria-label="Diagnostic report" aria-expanded={attach} onClick={()=>{setAttach(!attach);setError("")}}><FileText size={16}/>{attach?"Cancel":"Report"}</button>
