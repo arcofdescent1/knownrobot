@@ -207,6 +207,13 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
     if (blocked.error || recent.error) return fail("Unable to check message permissions.");
     if ((recent.count || 0) >= 20) return fail("Hourly message limit reached. Try again later.");
     const id = crypto.randomUUID();
+    const reply_to = form.get("reply_to") || null;
+    if (reply_to) {
+      if(typeof reply_to !== "string") return fail("Invalid reply.");
+      const parent = await service.from("direct_messages").select("id").eq("id",reply_to)
+        .eq("conversation_id",conversation.data.id).is("deleted_at",null).maybeSingle();
+      if(!parent.data) return fail("The original message is unavailable. Cancel the reply to send separately.");
+    }
     const bucket = service.storage.from("dm-private");
     const prepared = [];
     for (const file of files) prepared.push(await prepareUpload(file));
@@ -222,7 +229,7 @@ export async function sendDirectMessage(_: CommunityState, form: FormData): Prom
       }
       keys.push(key);
     }
-    const sent = await service.from("direct_messages").insert({ id, conversation_id: conversation.data.id, sender_id: user.id, recipient_id: other, body: parsed.data.body,
+    const sent = await service.from("direct_messages").insert({ id, reply_to, conversation_id: conversation.data.id, sender_id: user.id, recipient_id: other, body: parsed.data.body,
       ...(upload && { attachment_name:upload.name, attachment_bytes:metadata[0].bytes, attachment_type:metadata[0].type, extra_files:metadata.slice(1) })
     }).select("id").single();
     if (sent.error) {

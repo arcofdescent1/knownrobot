@@ -1,3 +1,4 @@
+import {MessageActions} from "./actions";
 import {attachments} from "@/lib/dm-file";
 import "./messages.css";
 import {ActivityProvider,ActivityLabel} from "./activity";
@@ -38,9 +39,15 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
    excerpt:c.direct_messages[0]?.body.slice(0,110)||c.status,updated:c.updated_at,request:c.status==="pending",unread:ids.has(c.id)};
  });
  const selected=rows.find(r=>r.id===query.conversation);
- const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at,read_at,attachment_name,attachment_bytes,attachment_type,extra_files").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
+ const messages=selected?await service.from("direct_messages").select("id,sender_id,body,created_at,read_at,reply_to,sender_reaction,recipient_reaction,deleted_at,edited_at,attachment_name,attachment_bytes,attachment_type,extra_files").eq("conversation_id",selected.id).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
  if(messages.error)throw messages.error;
  const history=messages.data.reverse();
+ const snippets:Record<string,string>={};
+ const replies:Record<string,string[]>={};
+ for(const m of history){
+  snippets[m.id]=(m.sender_id===user.id?"You":selected?.name)+": "+m.body.slice(0,85);
+  if(m.reply_to)(replies[m.reply_to]??=[]).push(m.id);
+ }
  return <><SiteHeader/><main className="app-page dm-app"><AccountNav/>
  <div className="dm-row dm-title"><h1>Messages</h1>
  <Popup initial={!!query.person}>{profile.data?.handle?<SharedWork rows={shared.data||[]} initial={query.person}/>:<p><Link href="/settings/profile?next=%2Fmessages">Complete your profile</Link> to request a conversation.</p>}</Popup></div>
@@ -56,16 +63,21 @@ export default async function MessagesPage({searchParams}:{searchParams:Promise<
  {!["declined","closed"].includes(selected.status)&&<Popup safety><ConversationSafetyForm conversationId={selected.id}/></Popup>}</div>
  <div className="dm-context"><Box size={17}/>{selected.slug?<Link href={"/artifacts/"+selected.slug}>{selected.title} <ArrowUpRight size={14}/></Link>:selected.title}
  <Link href={selected.slug?"/artifacts/"+selected.slug+"/discussions":"/discussions"} aria-label="Public discussions" title="Public discussions"><MessagesSquare size={18}/></Link></div>
- <History last={history.at(-1)?.id}>{history.map(m=><article key={m.id} className={m.sender_id===user.id?"dm-own":""}>
+ <History last={history.at(-1)?.id}>{history.map(m=><article id={"message-"+m.id} key={m.id} className={m.sender_id===user.id?"dm-own":""}>
+ {m.reply_to&&(snippets[m.reply_to]?<a className="dm-parent" href={"#message-"+m.reply_to}>↳ {snippets[m.reply_to]}</a>:<small>Earlier message</small>)}
  {(!m.attachment_name||m.body!=="Attachment: "+m.attachment_name)&&<p>{String(m.body).split(/(https:\/\/knownrobot\.com\/reports\?[^\s]+)/g).map((part,i)=>i%2?<a key={i} href={part}><FileText size={15}/> Open diagnostic report</a>:part)}</p>}
  {m.attachment_name&&(selected.status==="accepted"?attachments(m).map((file,index)=><div key={index}>
  {file.type.startsWith("image/")&&<Photo url={"/api/messages/files/"+m.id+"?part="+index} name={file.name}/>}
  <a className="dm-download" download={file.name} href={"/api/messages/files/"+m.id+"?part="+index}>
  <span><Download size={16}/> {file.name} · {Math.ceil(file.bytes/1024)} KiB</span></a></div>):<p>Attachment unavailable</p>)}
- <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC{selected.status==="accepted"&&m.sender_id===user.id&&<span className="dm-receipt" title={m.read_at?"Read "+new Date(m.read_at).toUTCString():"Message sent"}>
- {m.read_at?<><CheckCheck size={15}/> Read</>:<><Check size={15}/> Sent</>}</span>}</time></article>)}</History>
+ <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"})} UTC{m.edited_at&&" · Edited"}{!m.deleted_at&&selected.status==="accepted"&&m.sender_id===user.id&&<span className="dm-receipt" title={m.read_at?"Read "+new Date(m.read_at).toUTCString():"Message sent"}>
+ {m.read_at?<><CheckCheck size={15}/> Read</>:<><Check size={15}/> Sent</>}</span>}</time>
+ {replies[m.id]&&<div className="dm-children">Replies {replies[m.id].map((child,i)=><a key={child} href={"#message-"+child}>{i+1}</a>)}</div>}
+ {!m.deleted_at&&selected.status==="accepted"&&<MessageActions id={m.id} own={m.sender_id===user.id} body={m.body}
+ mine={m.sender_id===user.id?m.sender_reaction:m.recipient_reaction} theirs={m.sender_id===user.id?m.recipient_reaction:m.sender_reaction}/>}
+ </article>)}</History>
  {selected.request&&(selected.incoming?<ConversationResponseForm conversationId={selected.id}/>:<p>Waiting for recipient approval.</p>)}
- {selected.status==="accepted"?<Composer key={selected.id} id={selected.id}/>:!selected.request&&<p>Conversation {selected.status}.</p>}
+ {selected.status==="accepted"?<Composer snippets={snippets} key={selected.id} id={selected.id}/>:!selected.request&&<p>Conversation {selected.status}.</p>}
  </section>:<div className="dm-empty"><MessagesSquare size={36}/><ActionEmptyState title={rows.length?"Choose a conversation":"Start with shared work"} description={rows.length?"Select a thread or review pending requests.":"Join a public discussion about an artifact. You can request a private conversation with someone working on it too."} actionHref="/discussions" actionLabel="Browse discussions"/></div>}
  </div></ActivityProvider></main></>
 }

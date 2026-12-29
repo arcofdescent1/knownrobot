@@ -43,7 +43,14 @@ export function History({children,last}:{children:ReactNode;last?:string}){
  return <div ref={ref} className="dm-history" role="log">{children}</div>
 }
 
-export function Composer({id}:{id:string}){
+export function Composer({id,snippets}:{id:string;snippets:Record<string,string>}){
+ const [reply,setReply]=useState("");
+ const draft=useRef<HTMLTextAreaElement>(null);
+ useEffect(()=>{
+  function select(e:Event){setReply((e as CustomEvent<string>).detail);draft.current?.focus()}
+  window.addEventListener("kr:reply",select);
+  return ()=>window.removeEventListener("kr:reply",select);
+ },[]);
  const [body,setBody]=useState(""),[attach,setAttach]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const typing=useTyping(id);
  const router=useRouter();
@@ -82,11 +89,12 @@ export function Composer({id}:{id:string}){
   setPercent(0);
   try{const result=files.length?await upload(form,setPercent):await sendDirectMessage(initialCommunityState,form);
    if(result.ok&&files.length)router.refresh();
-   if(result.ok){setBody("");setFiles([])}else setError(result.message);
+   if(result.ok){setReply("");setBody("");setFiles([])}else setError(result.message);
   }catch{setError("Delivery uncertain. Check the thread before retrying.")}finally{setBusy(false)}
  }}>
  <input type="hidden" name="conversation_id" value={id}/>
- <textarea name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required={!files.length} disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
+ {reply&&<div className="dm-row dm-reply"><input type="hidden" name="reply_to" value={reply}/><span>Replying to {snippets[reply]||"earlier message"}</span><button type="button" aria-label="Cancel reply" onClick={()=>setReply("")}><X size={16}/></button></div>}
+ <textarea ref={draft} name="body" aria-label="Write a message" placeholder="Write a message…" rows={2} minLength={2} maxLength={2000} required={!files.length} disabled={busy} value={body} onBlur={()=>typing(false)} onChange={e=>{setBody(e.target.value);typing(!!e.target.value.trim())}}/>
  {attach&&<div className="dm-row"><input type="url" aria-label="Diagnostic report URL" ref={input} placeholder="Paste public report URL" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();include()}}}/><button type="button" onClick={include}>Insert</button></div>}
  <input hidden multiple ref={picker} type="file" aria-label="Choose attachments" accept={extensions} disabled={busy} onChange={e=>{
   add(Array.from(e.target.files||[]));e.target.value="";
