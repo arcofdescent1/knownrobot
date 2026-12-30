@@ -36,6 +36,27 @@ const measured = {
 
 export const fieldNotes: FieldNote[] = [
   {
+    slug:"so101-lerobot-serial-port",number:"30",label:"LINUX · SO-101 TROUBLESHOOTING",
+    published:"December 30, 2026",datePublished:"2026-12-30",readTime:"2 min",byline:"Known Robot Editorial",
+    title:"LeRobot finds the SO-101 port but setup cannot connect",
+    summary:"Compare the device name from lerobot-find-port with the path passed to lerobot-setup-motors. Then use the first serial error to choose the next check.",
+    sections:[
+      {heading:"One extra slash changes the device",paragraphs:[
+        "Worked example (hypothetical). Discovery prints /dev/ttyACM0, but setup uses /dev/tty/ACM0. The second path treats tty as a directory. Copy the detected name exactly. Your adapter may have a different number.",
+        "Run these read-only checks in the same environment as setup. Replace the example path with yours. The first command requires pySerial. Keep serial numbers and device identifiers private."
+      ],command:"python -m serial.tools.list_ports\nls -l -- /dev/ttyACM0\nid -nG"},
+      {heading:"Find the first failed step",paragraphs:["A port listing shows what the environment can see. It does not establish that LeRobot can open the port or communicate with a motor."],
+       bullets:["No such file — check the current name and whether the device is visible inside your VM or container.",
+        "Permission denied — compare the device permissions with your active groups before changing access.",
+        "Device busy — close duplicate clients you control, including serial monitors.",
+        "Port opened but discovery failed — identify the correct leader or follower and follow the manufacturer’s setup procedure. A motor timeout alone does not show a path error."]},
+      {heading:"Make the next reply useful",paragraphs:["Share a redacted report. Include the first exception, whether the paths matched and what changed. Omit identifiers, credentials and private paths. This guide checks strings and symptoms only. We have not tested a physical arm."],
+       command:"Linux distribution / container or VM:\nLeRobot version and arm role:\nPaths match and device is listed: yes / no\nFirst exception and error number:\nOne change tried and observed result:"}
+    ],
+    cta:{prompt:"Still blocked or found a fix?",label:"Share a redacted setup report",href:"/discussions/new?board=hardware&note=so101-lerobot-serial-port"},
+    sources:[{label:"LeRobot SO-101 setup and port discovery",href:"https://huggingface.co/docs/lerobot/en/so101"},{label:"pySerial port enumeration",href:"https://pyserial.readthedocs.io/en/latest/tools.html"}]
+  },
+  {
     ...measured, number:"29", slug:"lerobot-action-is-pad", label:"TESTED · READER FUNCTIONS",
     title:"LeRobot action_is_pad missing? Check pad.time.action",
     summary:"Two LeRobot revisions return the same repeated frames under different mask keys. Check delta_timestamps and the sample keys before changing your dataset.",

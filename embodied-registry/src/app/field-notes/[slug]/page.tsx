@@ -1,3 +1,4 @@
+import {PortCheck} from "@/components/port-check";
 import {ContributorInvite} from "@/components/contributor-invite";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function FieldNotePage({ params }: { params: Promise<{ slug
       { "@type": "ListItem", position: 3, name: note.title, item: url },
     ] },
   ]}/><article className="article-page"><header><Link className="back-link" href="/field-notes">← All field notes</Link><p className="kicker">FIELD NOTE {note.number} · {note.label ?? "BASELINE DESK RESEARCH"}</p><h1>{note.title}</h1><p className="editorial-deck">{note.summary}</p><div className="article-meta"><span>{note.byline ?? "Known Robot"}</span><time dateTime={note.datePublished}>{note.published}</time><span>{note.readTime} read</span><span>Version 1.0</span></div>{note.primaryAction && <p><Link className="primary-link" href={note.primaryAction.href}>{note.primaryAction.label}</Link></p>}</header>
-    <div className="article-layout"><div className="article-body">{note.sections.map((section) => (
+    <div className="article-layout"><div className="article-body">{note.slug==="so101-lerobot-serial-port"&&<PortCheck/>}{note.sections.map((section) => (
       <section key={section.heading}>
         <h2>{section.heading}</h2>
         {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}

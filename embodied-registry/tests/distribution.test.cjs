@@ -466,3 +466,20 @@ test("repository watches resolve canonical public heads and preserve pin on retu
  const url=new URL(watchLink("https://huggingface.co/lerobot/xvla-libero","a".repeat(40)),"https://knownrobot.com");
  assert.equal(url.searchParams.get("pin"),"a".repeat(40));
 });
+
+test("SO-101 checks distinguish paths from access and bus errors without echoing device details",()=>{
+ const {checkPort}=require("../.test-build/src/lib/port-check.js");
+ const path="/dev/ttyACM0";
+ assert.match(checkPort(path,"/dev/tty/ACM0","access"),/Paths differ/);
+ for(const [key,re] of Object.entries({access:/Access denied/,missing:/Device missing/,busy:/Device busy/,response:/motor discovery/,unknown:/strings match/})){
+  const result=checkPort(" private ", "private",key);
+  assert.match(result,re);assert.doesNotMatch(result,/private/);
+ }
+});
+test("only explicitly tagged SO-101 outreach gets the issue channel",()=>{
+ const {channelFor}=require("../.test-build/src/lib/traffic.js");
+ const u=new URL("https://knownrobot.com/field-notes/so101-lerobot-serial-port?utm_source=github&utm_campaign=so101_port_28&utm_content=5939");
+ assert.equal(channelFor(u,""),"github_5939");
+ u.searchParams.delete("utm_content");assert.equal(channelFor(u,""),"github");
+ u.searchParams.set("utm_source","knownrobot_qa");assert.equal(channelFor(u,""),"qa");
+});

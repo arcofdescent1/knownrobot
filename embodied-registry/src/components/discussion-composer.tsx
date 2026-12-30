@@ -1,4 +1,5 @@
 "use client";
+import {sendEvent} from "./analytics";
 import {Toolbar,ForumPicker} from "./forum-editor";
 import {RichText} from "./forum-content";
 import {boards,type Board} from "@/lib/forum";
@@ -28,6 +29,7 @@ export function Composer({issue,board,path,kind,selected,note,records,signedIn,h
   useEffect(()=>{
     if(state.ok && state.href){
       try {localStorage.removeItem(key);} catch {}
+      sendEvent("thread_published");
       window.location.replace(state.href);
     }
   },[state,key]);
