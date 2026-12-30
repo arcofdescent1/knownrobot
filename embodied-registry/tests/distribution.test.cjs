@@ -480,6 +480,10 @@ test("only explicitly tagged SO-101 outreach gets the issue channel",()=>{
  const {channelFor}=require("../.test-build/src/lib/traffic.js");
  const u=new URL("https://knownrobot.com/field-notes/so101-lerobot-serial-port?utm_source=github&utm_campaign=so101_port_28&utm_content=5939");
  assert.equal(channelFor(u,""),"github_5939");
+ const audit=new URL("https://knownrobot.com/field-notes/lerobot-action-is-pad?utm_source=huggingface&utm_medium=discussion&utm_campaign=pusht_audit_28&utm_content=dataset_9");
+ assert.equal(channelFor(audit,""),"pusht_audit_9");
+ audit.searchParams.delete("utm_campaign");
+ assert.equal(channelFor(audit,""),"huggingface");
  u.searchParams.delete("utm_content");assert.equal(channelFor(u,""),"github");
  u.searchParams.set("utm_source","knownrobot_qa");assert.equal(channelFor(u,""),"qa");
 });
