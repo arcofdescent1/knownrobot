@@ -50,6 +50,7 @@ export function Doctor({initial}:{initial?:Issue}){
  {issue&&<section id="doctor-result" className="kr-panel" tabIndex={-1} aria-live="polite">
  <p className="eyebrow">{issue==="unknown"?"No specific match":"Suggested check · verify against your setup"}</p>
  <Advice issue={issue}/><div className="kr-actions"><Link href="/validator?mode=compare" onClick={()=>sendEvent("diagnostic_compare")}>Compare repositories →</Link><Link href="/discussions/new">Ask the community</Link></div>
+ <Link href={"/discussions/new?board=troubleshooting&issue="+issue}>Ask the community about this check</Link>
  <Outcome key={issue}/></section>}
  <h2>Try an example</h2>{examples.map(x=><button key={x} className="kr-example" type="button" onClick={()=>{set(x);run(x)}}>{x}</button>)}</div>;
 }

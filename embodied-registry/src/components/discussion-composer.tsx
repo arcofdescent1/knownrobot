@@ -6,8 +6,8 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { createDiscussion } from "@/app/community-actions";
 import { initialCommunityState } from "@/lib/community-contract";
 
-type Props = {board?:Board;path:string;kind:string;selected?:string;note?:string;records:{id:string;title:string}[];signedIn:boolean;handle?:string|null};
-export function Composer({board,path,kind,selected,note,records,signedIn,handle}:Props){
+type Props = {issue?:string;board?:Board;path:string;kind:string;selected?:string;note?:string;records:{id:string;title:string}[];signedIn:boolean;handle?:string|null};
+export function Composer({issue,board,path,kind,selected,note,records,signedIn,handle}:Props){
   const [state,action,pending] = useActionState(createDiscussion,initialCommunityState);
   const form = useRef<HTMLFormElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
@@ -74,7 +74,7 @@ export function Composer({board,path,kind,selected,note,records,signedIn,handle}
     <label>Tags (up to five, comma separated)<input name="tags" maxLength={150} placeholder="so-101, lerobot, cameras"/></label>
     <label>Title<input name="title" required minLength={8} maxLength={180} placeholder="Why does my SO-101 wrist camera work but front fails?"/></label>
     <Toolbar/>
-    <label>Details (at least 40 characters, use @handle to mention someone)<textarea name="body" required minLength={40} maxLength={5000} rows={6}/></label>
+    <label>Details (at least 40 characters, use @handle to mention someone)<textarea name="body" defaultValue={issue?"Robot Doctor check: https://knownrobot.com/robot-doctor?issue="+issue+"\n\n":""} required minLength={40} maxLength={5000} rows={6}/></label>
     <label>What would help? (at least 12 characters for reproduction and evidence requests)<textarea name="desired_outcome" maxLength={1000} rows={2}/></label>
     <p ref={status} role="status">Drafts stay on this browser. Discard before leaving a shared device.</p>
     <button type="button" onClick={()=>{form.current?.reset();setPreview(undefined);try{localStorage.removeItem(key);}catch{}if(status.current)status.current.textContent="Draft discarded.";}}>Discard draft</button>

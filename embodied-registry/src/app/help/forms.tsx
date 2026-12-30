@@ -27,10 +27,11 @@ export function Volunteer(){
  <Form kind="expert" label="Request reviewer approval"><label>Specialty<select name="topic">{topics.map(t=><option key={t}>{t}</option>)}</select></label>
  <Note name="experience" label="What can you review?"/><Evidence/></Form></details>
 }
-export function SetupForm({id}:{id:string}){
+export function SetupForm({id,solution}:{id:string;solution?:string}){
  return <details><summary>Document a working configuration</summary>
  <p>Use an observed result. Do not include private My Robot fields or credentials. A second reviewer must reproduce this setup before verification.</p>
  <Form kind="setup" thread={id} label="Submit configuration for review">
+ {solution&&<label><input type="checkbox" name="solution" value={solution}/> This configuration demonstrates my accepted solution.</label>}
  <Field name="name" label="Task and setup name"/>
  <label>Policy tree URL ending in /tree/ and a 40-character commit<input required type="url" name="policy" maxLength={600} pattern="https://.+/tree/[a-fA-F0-9]{40}"/></label>
  <label>Context<select name="context"><option>Simulation</option><option>Physical</option></select></label>

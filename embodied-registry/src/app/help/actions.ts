@@ -58,7 +58,13 @@ export async function submitHelp(form:FormData){
   const ended=sessionTime(base,now)==="Ended";
   if(kind==="rsvp"?ended||base.member===member:!ended||base.member!==member)back(thread,"invalid");
  }
- const post=kind==="confirm"?t?.accepted_post_id:null;
+ let post=kind==="confirm"?t?.accepted_post_id:null;
+ if(kind==="setup"&&form.get("solution")){
+  if(!t?.accepted_post_id||form.get("solution")!==t.accepted_post_id||t.status!=="resolved")back(thread,"invalid");
+  const answer=await db.from("discussion_posts").select("id").eq("id",t.accepted_post_id).eq("thread_id",thread).eq("author_id",member).neq("body","[Removed by moderation]").maybeSingle();
+  if(!answer.data)back(thread,"invalid");
+  post=answer.data.id;
+ }
  let responder:string|null=null;
  if(kind==="confirm"){
   if(!post||t?.author_id!==member||t.status!=="resolved"||form.get("post")!==post)back(thread,"invalid");

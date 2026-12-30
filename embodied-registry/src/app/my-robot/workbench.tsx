@@ -98,7 +98,7 @@ export function Workbench({initial,version,owner,preset}:{preset?:Preset;initial
  <fieldset disabled={pending}>
  {!draft&&!software&&<section className="rig-card">
  {robot?<><label>Active robot<select value={robot.id} onChange={e=>save({...w,active:e.target.value})}>{w.robots.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
- <button onClick={()=>edit(robot)}>Edit setup</button></>:<><h2>Build your first setup</h2><p>Start blank or adapt a hypothetical example. Review every field before saving.</p>
+ <button onClick={()=>edit(robot)}>Edit setup</button> <Link href="/discussions/new?board=hardware">Share a snapshot in a discussion</Link></>:<><h2>Build your first setup</h2><p>Start blank or adapt a hypothetical example. Review every field before saving.</p>
  <button onClick={()=>example(false)}>SO-101 example</button><button onClick={()=>example(true)}>PushT example</button></>}
  <button onClick={()=>edit(blank())}>New robot</button></section>}
  {draft&&!software&&<form className="rig-card" onSubmit={e=>{e.preventDefault();save({...w,active:draft.id,robots:[...w.robots.filter(r=>r.id!==draft.id),draft]},()=>edit(undefined))}}>

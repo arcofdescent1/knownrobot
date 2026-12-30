@@ -1,4 +1,5 @@
 "use client";
+import {RobotTools} from "./forum-robot";
 import {useEffect,useState,useRef} from "react";
 import {Bold,Italic,Code,Link2,Quote,List,AtSign,Paperclip,X} from "lucide-react";
 import {extensions,batchProblem} from "@/lib/dm-file";
@@ -11,7 +12,7 @@ const formats=[
  ["Quote",Quote,"\n> ","quote",""],["List",List,"\n- ","item",""],["Mention",AtSign," @","handle",""]
 ] as const;
 export function Toolbar(){
- return <div className="kf-tools" role="group" aria-label="Markdown formatting">{formats.map(([label,Icon,prefix,placeholder,suffix])=>
+ return <><RobotTools/><div className="kf-tools" role="group" aria-label="Markdown formatting">{formats.map(([label,Icon,prefix,placeholder,suffix])=>
  <button type="button" key={label} title={label} aria-label={label} onClick={e=>{
   const field=e.currentTarget.form?.querySelector<HTMLTextAreaElement>('textarea[name="body"]');
   if(!field)return;
@@ -21,7 +22,7 @@ export function Toolbar(){
   field.setRangeText(prefix+text+suffix,start,end);
   field.focus();field.setSelectionRange(start+prefix.length,start+prefix.length+text.length);
   field.dispatchEvent(new Event("input",{bubbles:true}));
- }}><Icon size={17}/></button>)}</div>
+ }}><Icon size={17}/></button>)}</div></>
 }
 function Thumbnail({file}:{file:File}){
  const ref=useRef<HTMLImageElement>(null);

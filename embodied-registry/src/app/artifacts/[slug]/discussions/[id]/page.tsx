@@ -11,7 +11,9 @@ import { getFieldNote } from "@/lib/field-notes";
 import { EditorialUpdate } from "@/components/editorial-update";
 import {getServiceSupabaseClient} from "@/lib/supabase/server";
 import {Actions} from "@/components/participation";
-import {readDiagnostic} from "@/lib/diagnostic";
+import {ArtifactCard,Embedded,Evidence} from "@/components/forum-evidence";
+import {DoctorCard} from "@/components/forum-robot";
+import {issueFor} from "@/lib/forum-robot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -31,7 +33,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ slug: s
   return <ThreadContent {...await params}/>;
 }
 async function ThreadContent({slug,id}:{slug:string;id:string}) { const result = (await readDiscussionThread(id)) ?? notFound();
-  const artifact = one(result.thread.artifacts as { id: string; slug: string; title: string } | null); if (artifact ? artifact.slug !== slug : !!slug) notFound();
+  const artifact = one(result.thread.artifacts as { summary:string;artifact_type:string;source_repository:string; slug: string; title: string } | null); if (artifact ? artifact.slug !== slug : !!slug) notFound();
   const note = result.thread.field_note_slug ? getFieldNote(result.thread.field_note_slug) : undefined;
   const path = (slug ? "/artifacts/"+slug : "")+"/discussions/"+id;
   const login = "/login?next="+encodeURIComponent(path+"#reply-to-discussion");
@@ -48,13 +50,6 @@ async function ThreadContent({slug,id}:{slug:string;id:string}) { const result =
   const joined=user&&(user.id===result.thread.author_id||posts.some(post=>post.author_id===user.id));
   const following=sub?.data?.following??!!joined;
   const accepted=posts.find(p=>p.id===result.thread.accepted_post_id);
-  let rerun="";
-  for (const line of result.thread.body.split("\n")){
-    if(line.startsWith("https://knownrobot.com/validator?")){
-      try{rerun="/validator?"+readDiagnostic(line);}catch{/* Only expose a validated, pinned comparison. */}
-      break;
-    }
-  }
   const saved=user?await db?.from("forum_bookmarks").select("target").eq("account_id",user.id).eq("thread_id",id):null;
   const bookmarks=new Set(saved?.data?.map(s=>s.target));
   const ratings=await scores([id],user?.id);
@@ -68,7 +63,7 @@ async function ThreadContent({slug,id}:{slug:string;id:string}) { const result =
         {post.body!=="[Removed by moderation]"&&<Vote thread={id} post={post.id} signed={!!user} own={user?.id===post.author_id} initial={ratings[post.id]}/>}
         {post.parent_id ? <p className="reply-context">Replying to <a href={`#post-${post.parent_id}`}>an earlier contribution</a></p> : null}
         {accepted?.id===post.id&&<strong>✓ Accepted answer</strong>}
-        <RichText body={post.body}/><ForumFiles files={post.files} id={post.id} reply/>
+        <RichText body={post.body}/><Embedded body={post.body}/><ForumFiles files={post.files} id={post.id} reply/>
         {user&&<SavePost thread={id} post={post.id} saved={bookmarks.has(post.id)}/>}<p>— {person?.handle ? <Link href={`/people/${person.handle}`}>{person.display_name || person.handle}</Link> : "contributor"}, {new Date(post.created_at).toLocaleString("en-US")}</p>
         {user&&!needsHandle&&post.author_id!==user.id&&post.body!=="[Removed by moderation]"?<><Actions thread={id} post={post.id} voted={helpful.some(v=>v.account_id===user.id)} count={helpful.length} accept={user.id===result.thread.author_id && accepted?.id!==post.id && result.thread.status!=="closed"}/>
         {person?.handle && artifact && <Link href={"/messages?person="+person.handle}>Check shared work with @{person.handle}</Link>}</>:<small>{helpful.length} helpful votes</small>}
@@ -85,11 +80,14 @@ async function ThreadContent({slug,id}:{slug:string;id:string}) { const result =
     <h1>{result.thread.title}</h1><p>{artifact ? <Link href={`/artifacts/${slug}?tab=discussions`}>← All {artifact.title} discussions</Link> : <Link href="/discussions">← All discussions</Link>}{note && <> · <Link href={"/field-notes/"+note.slug}>{note.title}</Link></>}</p>
     <article className="discussion-root"><RichText body={result.thread.body}/><ForumFiles files={result.thread.files} id={id}/>
     {user&&<SavePost thread={id} saved={bookmarks.has(id)}/>}{result.thread.desired_outcome ? <aside className="boundary-note"><strong>Desired outcome:</strong> {result.thread.desired_outcome}</aside> : null}<p>Started by {author?.handle ? <Link href={`/people/${author.handle}`}>{author.display_name || author.handle}</Link> : publisher?.display_name || publisher?.handle || "contributor"} on {new Date(result.thread.created_at).toLocaleString("en-US")}</p></article>
-    {rerun&&<Link className="primary-link" href={rerun}>Rerun this check →</Link>}
+    {artifact&&<ArtifactCard item={artifact}/>}
+    <Embedded body={result.thread.body}/>
+    {result.thread.status!=="closed"&&<DoctorCard issue={issueFor(result.thread.title+" "+result.thread.body)}/>}
     <p>{result.thread.tags?.map((tag:string)=><Link key={tag} href={"/discussions?tag="+encodeURIComponent(tag)}>#{tag} </Link>)}</p>
     {user&&!needsHandle?<><Actions thread={id} following={following} report={user.id!==result.thread.author_id}/><Link href="/notifications#email">Choose email alerts</Link></>:<Link href={needsHandle?"/settings/profile?next="+encodeURIComponent(path):"/login?next="+encodeURIComponent(path)}>{needsHandle?"Complete profile":"Sign in"} to follow or report</Link>}
     {accepted&&<section className="boundary-note"><strong>Accepted by the question author</strong><RichText body={accepted.body}/><a href={"#post-"+accepted.id}>See original reply</a><p>Acceptance is a community recommendation. Hardware results require separate evidence.</p></section>}
     {result.thread.status!=="closed"&&<section className="kr-panel"><h2>Get a second pair of eyes</h2><Link href={"/help?thread="+id}>{accepted?"View or confirm the accepted solution":"Expert help and troubleshooting sessions"} →</Link> · <Link href={"/help?thread="+id+"#setups"}>Reproduction records</Link></section>}
+    {result.thread.status!=="closed"&&<Evidence id={id} viewer={user?.id}/>}
     <EditorialUpdate id={id}/>{result.thread.status==="open"&&!accepted&&<NetworkResponse id={id}/>}<section><h2>Public contributions</h2><ol className="discussion-posts">{renderReplies("")}</ol>{!result.posts.length ? <ActionEmptyState compact title="Add the first useful response" description="Share a source, clarify the setup, or turn this question into a concrete next step for the artifact." actionHref={user && result.thread.status !== "closed" ? "#reply-to-discussion" : login} actionLabel={user && result.thread.status !== "closed" ? "Write a response" : "Sign in to respond"}/> : null}<div id="reply-to-discussion"> {result.thread.status==="closed"?<p>This discussion is closed.</p>:user&&!needsHandle?<DiscussionReplyForm threadId={id}/>:<section className="identity-form compact-form"><ReplyDraft threadId={id} path={path} ready={false} needsHandle={!!needsHandle}/></section>}</div></section>
     {user ? <section id="request-status"><h2>Request status</h2><p>The requester or a verified artifact maintainer can update this lifecycle. History remains public.</p><DiscussionStatusForm threadId={id} current={result.thread.status} />{artifact && author?.handle && result.thread.author_id !== user.id ? <><h3>Coordinate privately</h3><p>Private coordination requires this contributor to accept. Conclusions and evidence should return to the public thread.</p><MessageRequestForm artifactId={result.thread.artifact_id} recipientHandle={author.handle} /></> : null}</section> : null}
     <section><h2>Status history</h2>{result.history.map(item => { const person = one(item.profiles as { handle: string; display_name: string } | Array<{ handle: string; display_name: string }> | null); return <p key={item.id}><strong>{item.from_status || "created"} → {item.to_status}</strong> by {person?.display_name || person?.handle || "contributor"}{item.note ? ` — ${item.note}` : ""}</p>; })}{!result.history.length ? <ActionEmptyState compact title="Keep the request moving" description="The first status update records whether this request is being investigated, answered, or resolved." actionHref={user ? "#request-status" : login} actionLabel={user ? "Update request status" : "Sign in to participate"}/> : null}</section>

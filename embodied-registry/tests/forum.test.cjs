@@ -20,3 +20,22 @@ test('mentions link once per recipient and ignore fenced and inline code',()=>{
  assert.match(result.text,/people\/alex/);
  assert.equal(forumText('@one @two @three @four @five @six').handles.length,5);
 });
+
+const {publicRobot,embeddedReport,solutionVerified}=require('../.test-build/src/lib/forum-robot');
+test('robot sharing omits names and camera identifiers',()=>{
+ const s=publicRobot({name:'private',family:'SO-101',cameras:[{key:'private',width:640,height:480}]});
+ assert.match(s,/SO-101.*640.*480/);assert.doesNotMatch(s,/private/);
+ assert.equal(embeddedReport('https://knownrobot.com/reports?source=missing'),undefined);
+});
+test('verified solution needs linked setup, confirmation and independent evidence',()=>{
+ const t={id:'t',author_id:'a',accepted_post_id:'p',status:'resolved'};
+ const common={thread:'t',state:'published',reviewed_by:'r'};
+ const s={...common,id:'s',post:'p',kind:'setup',member:'b',details:{evidence:'https://example.org/first'}};
+ const c={...common,kind:'confirm',member:'a',post:'p'};
+ const e={...common,kind:'attempt',parent:'s',member:'d',details:{independent:'yes',outcome:'Reproduced',evidence:'https://example.org/second'}};
+ const check=(rows,exclude=[],setup=s)=>solutionVerified(t,'b',setup,rows,new Set(exclude));
+ assert.ok(check([c,e]));
+ for(const rows of [[c],[e],[c,{...e,member:'b'}]])assert.equal(check(rows),false);
+ assert.equal(check([c,e],['b']),false);
+ assert.equal(check([c,e],[],{...s,post:null}),false);
+});

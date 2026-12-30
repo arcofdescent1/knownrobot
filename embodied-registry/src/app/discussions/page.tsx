@@ -1,6 +1,7 @@
 import {SavePost} from "@/components/participation";
 import {ForumFiles} from "@/components/forum-content";
 import "./forum.css";
+import {ArtifactCard} from "@/components/forum-evidence";
 import {Vote} from "@/components/forum-vote";
 import {scores} from "@/lib/forum-reader";
 import {boardKey,boards,rank} from "@/lib/forum";
@@ -95,6 +96,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
      <small>{t.kind.replaceAll("_"," ")} · {t.status.replaceAll("_"," ")} {t.accepted_post_id&&" · Accepted answer"}</small>
      <p>{t.body.slice(0,260)}{t.body.length>260?"…":""}</p>
      {t.tags?.map((v:string)=><Link key={v} href={href({tag:v})}>#{v} </Link>)}
+     {artifact&&<ArtifactCard item={artifact}/>}
      <ForumFiles id={t.id} files={t.files?.slice(0,1)}/>
      {view==="saved"&&saved.filter(s=>s.thread_id===t.id&&s.post_id).map((s,i)=><Link key={s.target} href={url+"#post-"+s.target}>Saved reply {i+1} ↗ </Link>)}
      <EditorialUpdate id={t.id}/>
