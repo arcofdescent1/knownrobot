@@ -6,6 +6,7 @@ export type FieldNote = {
   summary: string;
   published: string;
   datePublished: string;
+  revision?: {date:string; label:string; version:string};
   readTime: string;
   label?: string;
   byline?: string;
@@ -58,24 +59,45 @@ export const fieldNotes: FieldNote[] = [
   },
   {
     ...measured, number:"29", slug:"lerobot-action-is-pad", label:"TESTED · READER FUNCTIONS",
-    title:"LeRobot action_is_pad missing? Check pad.time.action",
-    summary:"Two LeRobot revisions return the same repeated frames under different mask keys. Check delta_timestamps and the sample keys before changing your dataset.",
+    revision:{date:"2027-01-01",label:"January 1, 2027",version:"1.1"}, readTime:"4 min",
+    title:"LeRobot action_is_pad or pad.time.action? Check your reader",
+    summary:"A repeated action at an episode boundary can be expected padding. Check the mask key in your installed LeRobot reader before filtering PushT samples.",
     sections:[
+      {heading:"Which key should you expect?",paragraphs:[
+        "Start with the sample your reader returns. The dataset version alone cannot tell you which key to use. A Git checkout can differ from the package you installed from PyPI."
+      ],bullets:[
+        "LeRobot 0.6.0 (executed) - Jin (@375720783jin) observed action_is_pad on PushT.",
+        "LeRobot 0.7.1 (source inspection) - Jin found the same key pattern in the release source archive. A side-by-side runtime comparison is still pending.",
+        "Development snapshots (tested by Known Robot Editorial) - Our synthetic test returned action_is_pad at aa2cdaef and pad.time.action at 28f77e99. These pins identify the code tested, not the first commit or release to change the key."
+      ]},
       {heading:"Find the mask before training", paragraphs:[
-        "When a script raises KeyError for action_is_pad, print the keys of one raw dataset sample. With action offsets configured, we found action_is_pad at aa2cdaef and pad.time.action at 28f77e99. Both masks use True for padding. A missing mask is no reason to assume every target is valid.",
+        "When a script raises KeyError for action_is_pad, print the keys of one raw dataset sample. Both keys use True for padding. A missing mask is no reason to assume every target is valid.",
         "If neither appears, check that action is in delta_timestamps and inspect the sample before transforms or batching. Check the installed reader revision separately from the dataset format."
       ],command:'keys = [k for k in ("action_is_pad", "pad.time.action") if k in sample]\nif len(keys) != 1:\n    raise ValueError("Check action offsets and reader version")\nprint(sample[keys[0]])'},
       {heading:"Why does the last action repeat?",paragraphs:[
         "We ran the two pinned readers’ _get_query_indices and delta_window functions on a synthetic episode containing rows 10 through 13. Action offsets were 0, 1 and 2 frames. Both revisions gave these results."
       ],command:"anchor   rows          padded positions (1 = True)\n11       11  12  13    0  0  0\n12       12  13  13    0  0  1\n13       13  13  13    0  1  1"},
+      {heading:"What Jin found across 206 PushT episodes",paragraphs:[
+        "Jin (@375720783jin) independently reproduced the synthetic example. At row 2 of a four-row episode, the action values were [112, 113, 113] and the mask was [False, False, True]. Only the last 113 was padding.",
+        "Jin then tested lerobot/pusht with LeRobot 0.6.0 across 25,650 frames. The windows started at the current frame and advanced in 0.1-second steps. These measurements come from Jin's public report. Our six assertions below cover only the synthetic example."
+      ],bullets:[
+        "Three steps - 1.61% of sampled windows included padding. All 206 episodes had a repeated value in the final window.",
+        "Sixteen steps - 12.05% of windows contained padding. Counting individual positions across all windows, 6.02% were padded. At the last frame, one observed action was followed by 15 padded copies."
+      ]},
+      {heading:"Why the stored data still passed",paragraphs:[
+        "Jin's duplicate check looks for zero time intervals between stored Parquet timestamps within an episode. All 206 episodes passed the audit. The reader can still repeat the last available action when a requested offset goes beyond the episode.",
+        "Use the mask to identify padded positions. Equal adjacent values alone cannot distinguish padding from two real actions with the same value."
+      ]},
       {heading:"Load future images alongside actions", paragraphs:[
         "For eight actions starting now and eight future images plus the current image, use separate offsets in seconds. Substitute your camera key and dataset frame rate. Each stack gets its own mask. At the final frame, only the current sample is in bounds.",
         "This configuration illustrates the question in LeRobot #2794. Our test covered integer row selection and padding only. It did not decode video or evaluate a training loss."
       ],command:'delta_timestamps = {\n    "action": [i / fps for i in range(8)],\n    "observation.image": [i / fps for i in range(9)],\n}'},
-      {heading:"Repeat all six assertions",paragraphs:["Download the linked test into the parent of a fresh LeRobot checkout. It extracts just the two functions from each Git revision. We used Python 3.14, CPU PyTorch 2.16.0 and NumPy 2.5.5. Reviewed by Known Robot Editorial on December 28, 2026."],
+      {heading:"Repeat all six assertions",paragraphs:["Download the linked test into the parent of a fresh LeRobot checkout. It extracts just the two functions from each Git revision. We used Python 3.14, CPU PyTorch 2.16.0 and NumPy 2.5.5. Reviewed by Known Robot Editorial on January 1, 2027."],
         command:"git clone --filter=blob:none https://github.com/huggingface/lerobot.git\ncd lerobot\ngit fetch origin aa2cdaeffedf0919f8a9e3ca26fa21d5fdbb3cea\ngit fetch origin 28f77e99b34ad1fd28c52a09a82aedcf83f4f430\npython ../check_lerobot_padding.py"}
     ],
     sources:[
+      {label:"Jin (@375720783jin) - PushT measurements and release checks",href:"https://huggingface.co/datasets/lerobot/pusht/discussions/9#6b35c4ca6a166d4c5911c7cd"},
+      {label:"Jin's original stored-data audit",href:"https://dev.to/liesliy/i-poisoned-50-episodes-of-lerobots-pusht-dataset-the-audit-tool-caught-40-with-zero-false-963"},
       {label:"Download the reader test",href:evidence+"tools/check_lerobot_padding.py"},
       {label:"Earlier reader",href:reader+"aa2cdaeffedf0919f8a9e3ca26fa21d5fdbb3cea/src/lerobot/datasets/dataset_reader.py"},
       {label:"Later reader",href:reader+"28f77e99b34ad1fd28c52a09a82aedcf83f4f430/src/lerobot/datasets/dataset_reader.py#L296-L312"},
