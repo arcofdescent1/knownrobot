@@ -63,6 +63,7 @@ export function WebValidator({ preset, prefillPushT = false,initialMode="policy"
       </>}
       <button disabled={pending}>{pending ? "Inspecting approved metadata…" : mode==="compare"?"Compare policy and dataset":mode==="dataset"?"Inspect dataset":"Validate repository"}</button>
       <button type="button" className="secondary" onClick={usePushTExample} disabled={pending}>{mode==="policy"?"Use pinned ACT PushT example":mode==="dataset"?"Use pinned PushT dataset":"Use pinned ACT + PushT pair"}</button>
+      {mode!=="policy" && <p className="validator-boundary">After inspection, import an optional RDA JSON report locally to review dataset integrity.</p>}
       <p className="validator-boundary">Public repositories only · Metadata inspection only · No code execution</p>
     </form>
     <div aria-live="polite" aria-atomic="true">{error ? <div className="validator-error" role="alert"><strong>We could not inspect that repository.</strong><p>{error}</p><p>Check that the URL is public and points to a GitHub repository or Hugging Face model, dataset, or Space.</p><a href="/robot-doctor">Troubleshoot an error in Robot Doctor →</a></div> : null}</div>

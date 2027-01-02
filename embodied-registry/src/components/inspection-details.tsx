@@ -1,3 +1,4 @@
+import {RdaInspector} from "./rda-inspector";
 import type { WebValidationResult } from "@/lib/web-validator-contract";
 import type { Policy } from "@/lib/inspectors";
 
@@ -25,6 +26,7 @@ export function InspectionDetails({result}:{result:WebValidationResult}) {
         <div><strong data-state={r.status}>{r.status}</strong><small>{r.reason}</small></div>
       </div>)}
     </section>}
+    {d && <RdaInspector key={d.repository+"@"+d.revision} dataset={d}/>}
     {p && <section><h3>Policy inspector</h3>
       {p.path && <a href={result.source.url+"/blob/"+result.source.revision+"/"+p.path}>{p.path} ↗</a>}
       <Facts items={{Architecture:p.architecture,"Chunk size":p.chunk,"Action steps":p.actionSteps,"FPS":p.fps,Normalization:p.normalization.join(" · "), "Dependencies (up to 24)":p.dependencies.join(", ")}}/>
