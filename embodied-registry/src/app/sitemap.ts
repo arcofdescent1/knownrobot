@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = publicPages.filter(path => path !== "/" || result.state === "live");
   return [
     ...routes.map(route => ({ url: `${siteOrigin}${route}` })),
+    { url: siteOrigin + "/reproductions/pusht-action-padding", lastModified: "2027-01-02" },
     ...fieldNotes.map(note => ({ url: `${siteOrigin}/field-notes/${note.slug}` })),
     ...assessments.records.map(record => ({ url: `${siteOrigin}/assessments/${record.slug}`, lastModified: record.assessment.assessed_at })),
     ...artifacts.map(record => ({ url: `${siteOrigin}/artifacts/${record.slug}`, lastModified: record.updated_at })),

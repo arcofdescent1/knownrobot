@@ -59,17 +59,21 @@ export const fieldNotes: FieldNote[] = [
   },
   {
     ...measured, number:"29", slug:"lerobot-action-is-pad", label:"TESTED · READER FUNCTIONS",
-    revision:{date:"2027-01-01",label:"January 1, 2027",version:"1.1"}, readTime:"4 min",
+    revision:{date:"2027-01-02",label:"January 2, 2027",version:"1.2"}, readTime:"5 min",
     title:"LeRobot action_is_pad or pad.time.action? Check your reader",
-    summary:"A repeated action at an episode boundary can be expected padding. Check the mask key in your installed LeRobot reader before filtering PushT samples.",
+    summary:"LeRobot 0.6.0 and 0.7.1 both returned action_is_pad on PushT. At development commit 28f77e99, our synthetic reader check returned pad.time.action.",
+    primaryAction:{label:"View the six cases and download results",href:"/reproductions/pusht-action-padding"},
     sections:[
       {heading:"Which key should you expect?",paragraphs:[
         "Start with the sample your reader returns. The dataset version alone cannot tell you which key to use. A Git checkout can differ from the package you installed from PyPI."
       ],bullets:[
-        "LeRobot 0.6.0 (executed) - Jin (@375720783jin) observed action_is_pad on PushT.",
-        "LeRobot 0.7.1 (source inspection) - Jin found the same key pattern in the release source archive. A side-by-side runtime comparison is still pending.",
+        "PyPI releases 0.6.0 and 0.7.1 - Luo Xi, Niu Su Tech (Hangzhou), ran both releases on episode 0. Known Robot Editorial independently repeated all six cases per release. Both readers returned action_is_pad throughout.",
         "Development snapshots (tested by Known Robot Editorial) - Our synthetic test returned action_is_pad at aa2cdaef and pad.time.action at 28f77e99. These pins identify the code tested, not the first commit or release to change the key."
       ]},
+      {heading:"Episode 0 in both releases",paragraphs:[
+        "At anchor 159 the last two x values are both 164. Keep the first one. Only the second is padding. Dropping all repeated values would also discard valid observations whenever a real action stays constant.",
+        "We used lerobot/pusht revision 7628202a2180972f291ba1bc6723834921e72c19. Episode 0 covers rows 0 through 160. Each window starts at its anchor and advances by 0.1 seconds. F means observed and T means padded. The x suffix gives the number of copies."
+      ],command:"steps  anchor  action.x            action_is_pad\n    3     158  159 161 164         F F F\n    3     159  161 164 164         F F T\n    3     160  164 164 164         F T T\n   16     158  159 161 164 164x13  F F F Tx13\n   16     159  161 164 164x14      F F Tx14\n   16     160  164x16              F Tx15"},
       {heading:"Find the mask before training", paragraphs:[
         "When a script raises KeyError for action_is_pad, print the keys of one raw dataset sample. Both keys use True for padding. A missing mask is no reason to assume every target is valid.",
         "If neither appears, check that action is in delta_timestamps and inspect the sample before transforms or batching. Check the installed reader revision separately from the dataset format."
@@ -77,27 +81,29 @@ export const fieldNotes: FieldNote[] = [
       {heading:"Why does the last action repeat?",paragraphs:[
         "We ran the two pinned readers’ _get_query_indices and delta_window functions on a synthetic episode containing rows 10 through 13. Action offsets were 0, 1 and 2 frames. Both revisions gave these results."
       ],command:"anchor   rows          padded positions (1 = True)\n11       11  12  13    0  0  0\n12       12  13  13    0  0  1\n13       13  13  13    0  1  1"},
-      {heading:"What Jin found across 206 PushT episodes",paragraphs:[
-        "Jin (@375720783jin) independently reproduced the synthetic example. At row 2 of a four-row episode, the action values were [112, 113, 113] and the mask was [False, False, True]. Only the last 113 was padding.",
-        "Jin then tested lerobot/pusht with LeRobot 0.6.0 across 25,650 frames. The windows started at the current frame and advanced in 0.1-second steps. These measurements come from Jin's public report. Our six assertions below cover only the synthetic example."
+      {heading:"What Luo Xi found across 206 PushT episodes",paragraphs:[
+        "Luo Xi, Niu Su Tech (Hangzhou), independently reproduced the synthetic example. At row 2 of a four-row episode, the action values were [112, 113, 113] and the mask was [False, False, True]. Only the last 113 was padding.",
+        "Luo Xi then tested lerobot/pusht with LeRobot 0.6.0 across 25,650 frames. The windows started at the current frame and advanced in 0.1-second steps. These measurements come from Luo Xi's public report. We confirmed the rounded percentages from episode lengths. Our direct release runs covered the six episode 0 cases above."
       ],bullets:[
         "Three steps - 1.61% of sampled windows included padding. All 206 episodes had a repeated value in the final window.",
         "Sixteen steps - 12.05% of windows contained padding. Counting individual positions across all windows, 6.02% were padded. At the last frame, one observed action was followed by 15 padded copies."
       ]},
       {heading:"Why the stored data still passed",paragraphs:[
-        "Jin's duplicate check looks for zero time intervals between stored Parquet timestamps within an episode. All 206 episodes passed the audit. The reader can still repeat the last available action when a requested offset goes beyond the episode.",
+        "Luo Xi used RDA (robot-data-audit) to check for zero time intervals between stored Parquet timestamps within an episode. All 206 episodes passed the audit. The reader can still repeat the last available action when a requested offset goes beyond the episode.",
         "Use the mask to identify padded positions. Equal adjacent values alone cannot distinguish padding from two real actions with the same value."
       ]},
       {heading:"Load future images alongside actions", paragraphs:[
         "For eight actions starting now and eight future images plus the current image, use separate offsets in seconds. Substitute your camera key and dataset frame rate. Each stack gets its own mask. At the final frame, only the current sample is in bounds.",
         "This configuration illustrates the question in LeRobot #2794. Our test covered integer row selection and padding only. It did not decode video or evaluate a training loss."
       ],command:'delta_timestamps = {\n    "action": [i / fps for i in range(8)],\n    "observation.image": [i / fps for i in range(9)],\n}'},
-      {heading:"Repeat all six assertions",paragraphs:["Download the linked test into the parent of a fresh LeRobot checkout. It extracts just the two functions from each Git revision. We used Python 3.14, CPU PyTorch 2.16.0 and NumPy 2.5.5. Reviewed by Known Robot Editorial on January 1, 2027."],
+      {heading:"Repeat the synthetic Git revision checks",paragraphs:["Download the linked test into the parent of a fresh LeRobot checkout. It extracts just the two functions from each Git revision. We used Python 3.14, CPU PyTorch 2.16.0 and NumPy 2.5.5. Reviewed by Known Robot Editorial on January 2, 2027."],
         command:"git clone --filter=blob:none https://github.com/huggingface/lerobot.git\ncd lerobot\ngit fetch origin aa2cdaeffedf0919f8a9e3ca26fa21d5fdbb3cea\ngit fetch origin 28f77e99b34ad1fd28c52a09a82aedcf83f4f430\npython ../check_lerobot_padding.py"}
     ],
     sources:[
-      {label:"Jin (@375720783jin) - PushT measurements and release checks",href:"https://huggingface.co/datasets/lerobot/pusht/discussions/9#6b35c4ca6a166d4c5911c7cd"},
-      {label:"Jin's original stored-data audit",href:"https://dev.to/liesliy/i-poisoned-50-episodes-of-lerobots-pusht-dataset-the-audit-tool-caught-40-with-zero-false-963"},
+      {label:"Reproduction record, run script and raw results",href:"/reproductions/pusht-action-padding"},
+      {label:"Luo Xi - side-by-side execution and environment",href:"https://huggingface.co/datasets/lerobot/pusht/discussions/9#6b38970fd52974d787a06877"},
+      {label:"Luo Xi, Niu Su Tech (Hangzhou) - dataset-wide measurements",href:"https://huggingface.co/datasets/lerobot/pusht/discussions/9#6b35c4ca6a166d4c5911c7cd"},
+      {label:"RDA (robot-data-audit) repository",href:"https://github.com/liesliy/rda"},
       {label:"Download the reader test",href:evidence+"tools/check_lerobot_padding.py"},
       {label:"Earlier reader",href:reader+"aa2cdaeffedf0919f8a9e3ca26fa21d5fdbb3cea/src/lerobot/datasets/dataset_reader.py"},
       {label:"Later reader",href:reader+"28f77e99b34ad1fd28c52a09a82aedcf83f4f430/src/lerobot/datasets/dataset_reader.py#L296-L312"},
